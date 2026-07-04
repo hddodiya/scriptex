@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}PDF Export Failed — Scriptex{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <div class="text-center mb-4">
+      <i class="bi bi-file-earmark-x text-danger" style="font-size:3rem"></i>
+      <h4 class="fw-bold mt-3 text-danger">PDF Export Failed</h4>
+      <p class="text-muted">
+        LaTeX could not compile the journal PDF for
+        <strong>{{ journal.title }}</strong>.
+      </p>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-warning">
+      <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
+    </div>
+    {% endif %}
+
+    {% if log %}
+    <div class="card shadow-sm mb-4">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-terminal me-2"></i>pdflatex Output</span>
+        <button class="btn btn-sm btn-outline-secondary" id="copyLogBtn"
+                onclick="copyLog()">
+          <i class="bi bi-clipboard me-1"></i>Copy
+        </button>
+      </div>
+      <div class="card-body p-0">
+        <pre class="pdf-error-log m-0 p-3 small" id="errorLog">{{ log }}</pre>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="d-flex gap-3">
+      <a href="{{ url_for('journals.view', id=journal.id) }}" class="btn btn-primary">
+        <i class="bi bi-arrow-left me-1"></i>Back to Journal
+      </a>
+      <a href="{{ url_for('pdf.export', id=journal.id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-clockwise me-1"></i>Retry Export
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copyLog() {
+  const text = document.getElementById('errorLog')?.innerText || '';
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyLogBtn');
+    btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied';
+    setTimeout(() => { btn.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy'; }, 2000);
+  });
+}
+</script>
+{% endblock %}

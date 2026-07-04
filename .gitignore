@@ -1,0 +1,97 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environments
+venv/
+env/
+ENV/
+.venv
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+database.db
+instance/
+
+# Uploads
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Outputs
+outputs/*
+!outputs/.gitkeep
+
+# PDF intermediate files
+*.aux
+*.log
+*.out
+*.toc
+*.tex
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Logs
+*.log
+*.log.*
+logs/
+
+# Temporary bundles
+full_code_bundle*.txt
+help.txt
+
+# Python cache
+*.pyo
+
+# Type checker
+.mypy_cache/
+
+# Ruff
+.ruff_cache/
+
+# VS Code test files
+.history/
+
+# macOS
+.AppleDouble
+.LSOverride
+
+# Windows
+Desktop.ini

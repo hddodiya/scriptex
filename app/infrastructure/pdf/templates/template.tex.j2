@@ -1,0 +1,869 @@
+%% ============================================================
+%%  Pharmacy Practical Journal  --  Student Print Template
+%%  (Refactored for true Parallel-Page Typesetting)
+%% ============================================================
+\documentclass[12pt,twoside,a4paper]{article}
+
+%% â”€â”€ Geometry â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\usepackage[a4paper,top=2.2cm,bottom=2.6cm,
+            inner=2.3cm,outer=2.3cm,twoside]{geometry}
+
+%% â”€â”€ Encoding â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usepackage{eso-pic}
+\usepackage{transparent}
+\usepackage{setspace}
+
+%% â”€â”€ Colour â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\usepackage[table,dvipsnames]{xcolor}
+
+%% â”€â”€ Graphics â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\usepackage{graphicx}
+
+%% â”€â”€ Tables â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable} % Kept for the Index page
+\usepackage{supertabular} % REQUIRED for tables inside paracol
+\usepackage{multirow}
+
+%% â”€â”€ Science â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[version=4]{mhchem}
+
+%% â”€â”€ Layout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[normalem]{ulem}   %% strikethrough (\sout{}) from Quill / Pandoc
+\usepackage{ragged2e}
+\usepackage{paracol} % The engine for parallel pages
+
+%% â”€â”€ Pandoc fragment compatibility â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+%% Pandoc emits \tightlist inside every list it converts from HTML.
+%% Without this definition, LaTeX crashes for ANY bulleted/numbered
+%% content, stripping all formatting from that section.
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+
+%% â”€â”€ Watermark support â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\usepackage{eso-pic}
+\usepackage{transparent}
+
+%% â”€â”€ Hyperref always loads last â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\usepackage[hidelinks]{hyperref}
+
+%% â”€â”€ Paragraph spacing â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+%% â”€â”€ Colours â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\definecolor{navyblue}{RGB}{15,31,61}
+\definecolor{accentblue}{RGB}{59,130,246}
+\definecolor{rowgray}{RGB}{236,240,248}
+\definecolor{writelinecolor}{RGB}{180,196,220}
+\definecolor{dateline}{RGB}{210,218,230}
+\definecolor{navyblue}{RGB}{0, 32, 96}
+\definecolor{goldaccent}{RGB}{180, 140, 60}
+
+%% â”€â”€ Section format â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\titleformat{\section}
+  {\large\bfseries\color{navyblue}}{}{0em}{}
+  [\vspace{1pt}{\color{accentblue}\hrule height 1.2pt}\vspace{2pt}]
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{navyblue}}{}{0em}{}[]
+\titlespacing*{\section}   {0pt}{0.8em}{0.4em}
+\titlespacing*{\subsection}{0pt}{0.4em}{0pt}
+
+\newcommand{\shortrule}{%
+  \vspace*{-0.36cm}
+  \noindent\textcolor{accentblue}{\rule{0.25\linewidth}{0.5pt}}%
+  \par\vspace{3pt}}
+\newcommand{\secgap}{\vspace{0.55cm}}
+
+\newcommand{\writeline}{%
+  \par\vspace*{0.52cm}\noindent%
+  \textcolor{writelinecolor}{\rule{\linewidth}{0.35pt}}}
+
+%% â”€â”€ Footer only â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{\color{gray}\small\itshape%
+  << journal.subject.semester.program.name|esc >>~Sem~%
+  << journal.subject.semester.number >>:~%
+  << journal.subject.name|esc >>}
+\fancyfoot[R]{\color{gray}\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[L]{\color{gray}\small\itshape%
+    << journal.subject.semester.program.name|esc >>~Sem~%
+    << journal.subject.semester.number >>:~%
+    << journal.subject.name|esc >>}%
+  \fancyfoot[R]{\color{gray}\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+\graphicspath{{./}}
+\arrayrulecolor{navyblue}
+\setlength{\arrayrulewidth}{0.5pt}
+\setlength{\tabcolsep}{5pt}
+\hfuzz=6pt
+\vfuzz=6pt
+
+\begin{document}
+
+<% if journal.logo_image %>
+\AddToShipoutPictureBG{%
+  \AtPageCenter{%
+    \makebox(0,0){%
+      \transparent{0.08}%
+      \includegraphics[width=0.45\textwidth,keepaspectratio]%
+        {\detokenize{<< journal.logo_image >>}}%
+    }%
+  }%
+}
+<% endif %>
+
+%% â”€â”€ Certificate Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\begin{titlepage}
+  \thispagestyle{empty}
+
+  %% â”€â”€ Layered Decorative Border System â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  \begin{tikzpicture}[remember picture, overlay]
+
+    %% Outermost solid navy frame
+    \draw[line width=4pt, color=navyblue]
+      (current page.south west) ++(1.2cm,1.2cm) rectangle
+      ([xshift=-1.2cm, yshift=-1.2cm]current page.north east);
+
+    %% Middle gold rule
+    \draw[line width=1.2pt, color=goldaccent]
+      (current page.south west) ++(1.42cm,1.42cm) rectangle
+      ([xshift=-1.42cm, yshift=-1.42cm]current page.north east);
+
+    %% Innermost hairline navy rule
+    \draw[line width=0.4pt, color=navyblue]
+      (current page.south west) ++(1.62cm,1.62cm) rectangle
+      ([xshift=-1.62cm, yshift=-1.62cm]current page.north east);
+
+    %% Corner ornament squares â€” all four corners
+    \foreach \anchor/\xshift/\yshift in {
+        south west/1.2cm/1.2cm,
+        south east/-1.2cm/1.2cm,
+        north west/1.2cm/-1.2cm,
+        north east/-1.2cm/-1.2cm}{
+      \fill[goldaccent]
+        (current page.\anchor) ++(\xshift,\yshift)
+        +(-0.18cm,-0.18cm) rectangle +(0.18cm,0.18cm);
+    }
+
+  \end{tikzpicture}
+
+  %% â”€â”€ Main Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  \begin{center}
+    \vspace*{0.75cm}
+
+    %% â”€â”€ 1. Institution Logo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    <% if journal.logo_image %>
+      \includegraphics[width=3.0cm, keepaspectratio]{\detokenize{<< journal.logo_image|normalize_path >>}}
+    <% else %>
+      \textcolor{lightgray}{\framebox[3.0cm]{\rule{0pt}{3.0cm}}}
+    <% endif %>
+
+    \vspace{0.35cm}
+
+    %% â”€â”€ 2. Ornamental Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    {%
+      \color{goldaccent}%
+      \rule{1.5cm}{0.8pt}\hspace{6pt}%
+      \large\bfseries\textls[80]{\color{navyblue}%
+        \MakeUppercase{Certificate of Completion}}%
+      \hspace{6pt}\rule{1.5cm}{0.8pt}%
+    }
+
+    %% Two centred rules â€” same width, stacked cleanly
+    \vspace{0.14cm}
+    {\color{goldaccent}\rule{0.52\textwidth}{1.5pt}}\\[-1pt]
+    {\color{navyblue!25}\rule{0.52\textwidth}{0.4pt}}
+
+    \vspace{0.8cm}
+
+    %% â”€â”€ 3. Preamble Phrase â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    {\normalsize\itshape\color{gray!80}
+      \textls[30]{This is to certify that}
+    }
+
+    \vspace{0.35cm}
+
+    %% â”€â”€ 4. Student Name Line (prominent) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    {%
+      \Large\bfseries\color{navyblue}%
+      Mr.\,/\,Ms.\enspace%
+      \textcolor{navyblue!60}{\rule{7.5cm}{0.5pt}}%
+    }
+
+    \vspace{0.2cm}
+
+    %% â”€â”€ 5. Roll / Enrollment â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    {\normalsize\color{black!80}
+      bearing \textbf{Roll No.:}~\rule{2.8cm}{0.4pt}\quad
+      and \textbf{Enrollment No.:}~\rule{3.8cm}{0.4pt}
+    }
+
+    \vspace{0.7cm}
+
+    %% â”€â”€ 6. Main Certification Body â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    \begin{minipage}{0.78\textwidth}
+      \setstretch{1.55}
+      \normalsize\centering
+
+      a student enrolled in the programme of\\[2pt]
+      {\large\bfseries\color{navyblue}%
+        << journal.subject.semester.program.name|esc >>}\\[4pt]
+
+      has \textit{satisfactorily completed} all prescribed practical work\\
+      in the subject\\[3pt]
+
+      {\large\bfseries\color{navyblue}%
+        \guillemotleft\enspace
+        << journal.subject.name|esc >>
+        \enspace\guillemotright}\\[4pt]
+
+      during the academic year\enspace\rule{3.2cm}{0.4pt}.
+
+    \end{minipage}
+
+    \vspace{0.65cm}
+
+    %% â”€â”€ 7. Practicals Completion Line â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    \begin{minipage}{0.72\textwidth}
+      \centering\normalsize\color{black!75}
+      The student has successfully performed
+      \textbf{\rule{2cm}{0.4pt}} practicals
+      out of a total of \textbf{\rule{2cm}{0.4pt}} practicals
+      prescribed under the curriculum.
+    \end{minipage}
+
+    \vspace*{\fill}
+
+    %% â”€â”€ 8. Thin Divider before Signatures â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    {\color{goldaccent!70}\rule{0.7\textwidth}{0.6pt}}
+
+    \vspace{0.4cm}
+
+    %% â”€â”€ 9. Signature Row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    \noindent\hspace*{0.5cm}%
+    \begin{minipage}[t]{0.28\textwidth}
+      \centering
+      \vspace{1.1cm}
+      \rule{\linewidth}{0.4pt}\\[4pt]
+      {\small\bfseries\color{navyblue} Subject Teacher}\\
+      {\footnotesize\color{gray} Signature \& Date}
+    \end{minipage}%
+    \hfill
+    \begin{minipage}[t]{0.28\textwidth}
+      \centering
+      \vspace{1.1cm}
+      \rule{\linewidth}{0.4pt}\\[4pt]
+      {\small\bfseries\color{navyblue} Head of Department}\\
+      {\footnotesize\color{gray} Signature \& Date}
+    \end{minipage}%
+    \hfill
+    \begin{minipage}[t]{0.28\textwidth}
+      \centering
+      \vspace{1.1cm}
+      \rule{\linewidth}{0.4pt}\\[4pt]
+      {\small\bfseries\color{navyblue} Principal}\\
+      {\footnotesize\color{gray} Signature \& Date}
+    \end{minipage}%
+    \hspace*{0.5cm}
+
+    \vspace{0.45cm}
+
+    %% â”€â”€ 10. Seal Line â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    {\small\itshape\color{gray!70}
+      \textls[60]{Official Seal \& Stamp of the Institution}
+    }
+
+    \vspace{0.75cm}
+
+  \end{center}
+\end{titlepage}
+
+
+%% â”€â”€ Index page (Uses longtable) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+\cleardoublepage
+\thispagestyle{plain}
+
+\begin{center}
+  {\Large\bfseries\color{navyblue}INDEX}\\[5pt]
+  \textcolor{accentblue}{\rule{0.35\textwidth}{1.5pt}}
+\end{center}
+\vspace{0.4cm}
+
+\renewcommand{\arraystretch}{2.0}
+\begin{longtable}{%
+  |>{\centering\arraybackslash}p{0.7cm}%
+  |>{\centering\arraybackslash}p{2.2cm}%
+  |>{\RaggedRight\arraybackslash}p{8.1cm}%
+  |>{\centering\arraybackslash}p{1.0cm}%
+  |>{\centering\arraybackslash}p{1.5cm}|}
+\hline
+\rowcolor{navyblue}
+\textcolor{white}{\textbf{\small Sr.}} &
+\textcolor{white}{\textbf{\small Date}} &
+\textcolor{white}{\textbf{\small Title of Experiment}} &
+\textcolor{white}{\textbf{\small Page}} &
+\textcolor{white}{\textbf{\small Sign.}} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{navyblue}
+\textcolor{white}{\textbf{\small Sr.~No.}} &
+\textcolor{white}{\textbf{\small Date}} &
+\textcolor{white}{\textbf{\small Title of Experiment}} &
+\textcolor{white}{\textbf{\small Page}} &
+\textcolor{white}{\textbf{\small Sign.}} \\
+\hline
+\endhead
+<% for exp in experiments %>
+\rowcolor{<< loop.cycle('rowgray', 'white') >>}
+{\small << (exp.experiment_number if exp.experiment_number else loop.index)|string|esc >>} &
+&
+{\small\RaggedRight << (exp.experiment_title or '')|esc >>} &
+{\small \pageref{exp:<< loop.index >>}} &
+\\
+\hline
+<% endfor %>
+\end{longtable}
+\renewcommand{\arraystretch}{1}
+
+%% â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+%%  EXPERIMENTS
+%% â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+<% for exp in experiments %>
+<% set exp_num = (exp.experiment_number if exp.experiment_number else loop.index)|string %>
+
+\cleardoublepage
+\label{exp:<< loop.index >>}
+
+%% Initialize parallel page mode.
+\begin{paracol}[1]*{2}
+
+%% Switch to Column 1 (Right Page / Odd Page) for Block 1
+\switchcolumn[1]
+
+\noindent
+\begin{minipage}[c]{0.58\linewidth}
+  {\large\bfseries\color{navyblue}Experiment~<< exp_num|esc >>}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.38\linewidth}
+  \raggedleft
+  \small\textbf{Date:}~%
+  <% if exp.date %><< exp.date|esc >>%
+  <% else %>\textcolor{dateline}{\rule{3.4cm}{0.5pt}}%
+  <% endif %>
+\end{minipage}
+\par\vspace{-7pt}
+\noindent{\color{accentblue}\rule{\linewidth}{1.5pt}}
+\par\vspace{3pt}
+\noindent{\normalsize\bfseries << exp.experiment_title|esc >>}
+\par\vspace{1.25cm}
+
+<% if exp.include_requirements %>
+\subsection*{Requirements}
+\shortrule
+<% if exp.requirements and exp.requirements.strip() and exp.requirements.replace('<p>', '').replace('</p>', '').replace('<br>', '').replace('<br/>', '').strip() %>
+\noindent << exp.requirements|raw if exp.latex_requirements else exp.requirements|markdown2latex >>
+<% else %>
+\noindent\textcolor{gray}{\small\itshape (Apparatus, chemicals and materials.)}
+<% endif %>
+<% endif %>
+
+
+<% if exp.include_formulation %>
+\secgap
+\subsection*{Formulation}
+\shortrule
+<% if exp.formulation and not is_empty_markdown(exp.formulation) %>
+\noindent << exp.formulation|raw if exp.latex_formulation else exp.formulation|markdown2latex >>
+<% endif %>
+<% set form_tbls = json_loads(exp.formulation_tables_json) if exp.formulation_tables_json else [] %>
+<% if form_tbls %>
+<% for tbl in form_tbls %>
+<% if tbl.headers and tbl.rows %>
+<% set ncols = tbl.headers|length %>
+<% set fz = tbl.get('font_size','normal') %>
+<% set csz = '\\scriptsize' if fz == 'scriptsize' else ('\\small' if fz == 'small' else '\\footnotesize') %>
+\tablefirsthead{%
+  \hline
+<% for h in tbl.headers %><< csz >>\textbf{<< h|raw_cell if (tbl.get('latex', false) or exp.latex_formulation) else h|esc >>}<% if not loop.last %> & <% endif %>
+<% endfor %> \\ \hline
+}
+\tablehead{%
+  \hline
+<% for h in tbl.headers %><< csz >>\textbf{<< h|raw_cell if (tbl.get('latex', false) or exp.latex_formulation) else h|esc >>}<% if not loop.last %> & <% endif %>
+<% endfor %> \\ \hline
+}
+<% if ncols == 1 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{13.0cm}|}
+<% elif ncols == 2 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{6.0cm}|>{\centering\arraybackslash}p{6.0cm}|}
+<% elif ncols == 3 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{3.8cm}|>{\centering\arraybackslash}p{3.8cm}|>{\centering\arraybackslash}p{3.8cm}|}
+<% elif ncols == 4 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}p{2.8cm}|}
+<% elif ncols == 5 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2.1cm}|}
+<% elif ncols == 6 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|}
+<% elif ncols == 7 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|}
+<% elif ncols == 8 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|}
+<% elif ncols == 9 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+{\scriptsize
+\begin{supertabular}{|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|}
+<% elif ncols == 10 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+{\scriptsize
+\begin{supertabular}{|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|}
+<% elif ncols == 11 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+{\scriptsize
+\begin{supertabular}{|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|}
+<% elif ncols == 12 %>
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+{\scriptsize
+\begin{supertabular}{|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|}
+<% else %>
+\begin{center}
+  {\small\color{red}\itshape [Table with << ncols >> columns omitted -- max 12 supported.]}
+\end{center}
+\medskip
+<% endif %>
+<% if ncols >= 1 and ncols <= 12 %>
+<% for row in tbl.rows %>
+<% set r = safe_row(row, ncols) %>
+<% for cell in r %><< csz >> << cell|raw_cell if (tbl.get('latex', false) or exp.latex_formulation) else cell|esc >><% if not loop.last %> & <% endif %>
+<% endfor %> \\
+\hline
+<% endfor %>
+\end{supertabular}
+<% if ncols >= 9 or fz != 'normal' %>
+}
+<% endif %>
+\end{center}
+<% if tbl.title %>
+{\footnotesize\centering\textbf{Table:}~\textit{<< tbl.title|esc >>}\par}
+<% endif %>
+\renewcommand{\arraystretch}{1}
+\medskip
+<% endif %>
+<% endif %>
+<% endfor %>
+<% endif %>
+<% endif %>
+<% if exp.include_references %>
+\secgap
+\subsection*{References}
+\shortrule
+<% set r_ref = (exp.reference_lines if exp.reference_lines else 2)|int %>
+<% for _ in range(r_ref) %>\writeline
+<% endfor %>
+<% endif %>
+
+<% if exp.include_theory %>
+\secgap
+\subsection*{Theory}
+\shortrule
+<% if exp.theory and exp.theory.strip() and exp.theory.replace('<p>', '').replace('</p>', '').replace('<br>', '').replace('<br/>', '').strip() %>
+\noindent << exp.theory|raw if exp.latex_theory else exp.theory|markdown2latex >>
+<% else %>
+\noindent\textcolor{gray}{\small\itshape (Background theory, principles, chemical reactions.)}
+<% endif %>
+<% if exp.theory_image %>
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.78\textwidth,keepaspectratio]{\detokenize{<< exp.theory_image|normalize_path >>}}
+  \caption{<% if exp.theory_image_caption %><< exp.theory_image_caption|esc >><% else %>Theory / Diagram<% endif %>}
+\end{figure}
+<% endif %>
+<% endif %>
+
+<% if exp.include_procedure %>
+<% set proc_pts = json_loads(exp.procedure_json) %>
+\secgap
+\subsection*{Procedure}
+\shortrule
+<% if exp.procedure and not is_empty_markdown(exp.procedure) %>
+\noindent << exp.procedure|sanitize_latex if exp.latex_procedure else exp.procedure|markdown2latex >>
+<% endif %>
+<% if proc_pts %>
+<% if exp.procedure and not is_empty_markdown(exp.procedure) %>
+\medskip
+<% endif %>
+<% if proc_pts[0].get('phase_title') is not none %>
+<% for phase in proc_pts %>
+<% set phase_steps = phase.get('steps',[])|selectattr('text')|list %>
+<% if phase_steps %>
+\medskip\noindent\textbf{<< phase.get('phase_title','')|esc >>}
+\begin{enumerate}[leftmargin=2em,itemsep=2pt,topsep=1pt,parsep=0pt]
+<% for step in phase_steps %>
+  \item << step.text|raw if exp.latex_procedure else step.text|esc >>
+<% endfor %>
+\end{enumerate}
+<% endif %>
+<% endfor %>
+<% else %>
+<% set flat_pts = proc_pts|selectattr('text')|list %>
+<% if flat_pts %>
+\begin{enumerate}[leftmargin=2em,itemsep=2pt,topsep=1pt,parsep=0pt]
+<% for pt in flat_pts %>
+  \item << pt.text|raw if exp.latex_procedure else pt.text|esc >>
+<% endfor %>
+\end{enumerate}
+<% endif %>
+<% endif %>
+<% elif not exp.procedure or is_empty_markdown(exp.procedure) %>
+\noindent\textcolor{gray}{\small\itshape (Step-by-step experimental procedure.)}
+<% endif %>
+<% endif %>
+
+%% Switch to Column 0 (Left Page / Even Page) for Block 2
+\switchcolumn[0]
+
+<% if exp.include_observation %>
+\subsection*{Observation}
+\shortrule
+<# Show observation notes/text first if it exists #>
+<% if exp.observation_text and not is_empty_markdown(exp.observation_text) %>
+\noindent << exp.observation_text|sanitize_latex if exp.latex_observation else exp.observation_text|markdown2latex >>
+<% endif %>
+<# Then show observation points if they exist #>
+<% set obs_pts = json_loads(exp.observation_json) %>
+<% if obs_pts %>
+<% if exp.observation_text and exp.observation_text.strip() and exp.observation_text.replace('<p>', '').replace('</p>', '').replace('<br>', '').replace('<br/>', '').strip() %>
+
+\medskip
+<% endif %>
+<% set obs_pts_nonempty = obs_pts|selectattr('text')|list %>
+<% if obs_pts_nonempty %>
+\begin{enumerate}[leftmargin=2em,itemsep=8pt,topsep=2pt,parsep=0pt]
+<% for pt in obs_pts_nonempty %>
+  \item << pt.text|raw if exp.latex_observation else pt.text|markdown2latex >>
+  <% set n_blanks = pt.blanks|int %>
+<% for _ in range(n_blanks) %>\writeline
+<% endfor %>
+<% if n_blanks > 0 %>
+
+\vspace{2pt}<% endif %>
+<% endfor %>
+\end{enumerate}
+<% endif %>
+<% endif %>
+<% if exp.observation_image %>
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.75\textwidth,keepaspectratio]{\detokenize{<< exp.observation_image|normalize_path >>}}
+  \caption{<% if exp.observation_image_caption %><< exp.observation_image_caption|esc >><% else %>Observation<% endif %>}
+\end{figure}
+<% endif %>
+<% if exp.observation_image_2 %>
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.75\textwidth,keepaspectratio]{\detokenize{<< exp.observation_image_2|normalize_path >>}}
+  \caption{<% if exp.observation_image_2_caption %><< exp.observation_image_2_caption|esc >><% else %>Observation (2)<% endif %>}
+\end{figure}
+<% endif %>
+<% endif %>
+
+
+<% if exp.include_reaction %>
+\secgap
+\subsection*{Reaction}
+\shortrule
+<% if exp.reaction and exp.reaction.strip() and exp.reaction.replace('<p>', '').replace('</p>', '').replace('<br>', '').replace('<br/>', '').strip() %>
+\noindent << exp.reaction|raw if exp.latex_reaction else exp.reaction|markdown2latex >>
+<% endif %>
+<% endif %>
+
+%% Observation Tables (Refactored for supertabular)
+<% if exp.include_data_tables %>
+<% set tables = exp_tables[exp.id] if (exp_tables is defined and exp.id in exp_tables) else json_loads(exp.tables_json) %>
+<% if tables %>
+\secgap
+\subsection*{Observation Table}
+\shortrule
+<% for tbl in tables %>
+<% if tbl.headers and tbl.rows %>
+<% set ncols = tbl.headers|length %>
+<% set fz = tbl.get('font_size','normal') %>
+<% set csz = '\\scriptsize' if fz == 'scriptsize' else ('\\small' if fz == 'small' else '\\footnotesize') %>
+
+\tablefirsthead{%
+  \hline
+<% for h in tbl.headers %><< csz >>\textbf{<< h|raw_cell if (tbl.get('latex', false) or exp.latex_tables) else h|esc >>}<% if not loop.last %> & <% endif %>
+<% endfor %> \\ \hline
+}
+\tablehead{%
+  \hline
+<% for h in tbl.headers %><< csz >>\textbf{<< h|raw_cell if (tbl.get('latex', false) or exp.latex_tables) else h|esc >>}<% if not loop.last %> & <% endif %>
+<% endfor %> \\ \hline
+}
+
+<% if ncols == 1 %>
+\renewcommand{\arraystretch}{2.2}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{13.0cm}|}
+<% elif ncols == 2 %>
+\renewcommand{\arraystretch}{2.2}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{6.0cm}|>{\centering\arraybackslash}p{6.0cm}|}
+<% elif ncols == 3 %>
+\renewcommand{\arraystretch}{2.2}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{3.8cm}|>{\centering\arraybackslash}p{3.8cm}|>{\centering\arraybackslash}p{3.8cm}|}
+<% elif ncols == 4 %>
+\renewcommand{\arraystretch}{2.2}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}p{2.8cm}|>{\centering\arraybackslash}p{2.8cm}|}
+<% elif ncols == 5 %>
+\renewcommand{\arraystretch}{2.2}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2.1cm}|}
+<% elif ncols == 6 %>
+\renewcommand{\arraystretch}{2.2}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|}
+<% elif ncols == 7 %>
+\renewcommand{\arraystretch}{2.2}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|}
+<% elif ncols == 8 %>
+\renewcommand{\arraystretch}{2.2}
+\begin{center}
+<% if fz == 'small' %>{\small<% elif fz == 'scriptsize' %>{\scriptsize<% endif %>
+\begin{supertabular}{|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|>{\centering\arraybackslash}p{1.3cm}|}
+<% elif ncols == 9 %>
+\renewcommand{\arraystretch}{2.0}
+\begin{center}
+{\scriptsize
+\begin{supertabular}{|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.15cm}|}
+<% elif ncols == 10 %>
+\renewcommand{\arraystretch}{2.0}
+\begin{center}
+{\scriptsize
+\begin{supertabular}{|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.0cm}|}
+<% elif ncols == 11 %>
+\renewcommand{\arraystretch}{1.8}
+\begin{center}
+{\scriptsize
+\begin{supertabular}{|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|>{\centering\arraybackslash}p{0.9cm}|}
+<% elif ncols == 12 %>
+\renewcommand{\arraystretch}{1.8}
+\begin{center}
+{\scriptsize
+\begin{supertabular}{|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|>{\centering\arraybackslash}p{0.8cm}|}
+<% else %>
+\begin{center}
+  {\small\color{red}\itshape
+    [Table with << ncols >> columns omitted -- max 12 supported.]}
+\end{center}
+\medskip
+<% endif %>
+<% if ncols >= 1 and ncols <= 12 %>
+<% for row in tbl.rows %>
+<% set r = safe_row(row, ncols) %>
+<% for cell in r %><< csz >> << cell|raw_cell if (tbl.get('latex', false) or exp.latex_tables) else cell|esc >><% if not loop.last %> & <% endif %>
+<% endfor %> \\
+\hline
+<% endfor %>
+\end{supertabular}
+<% if ncols >= 9 or fz != 'normal' %>
+}
+<% endif %>
+\end{center}
+<% if tbl.title %>
+{\footnotesize\centering\textbf{Table~<< loop.index >>:}~\textit{<< tbl.title|esc >>}\par}
+<% endif %>
+\renewcommand{\arraystretch}{1}
+\medskip
+<% endif %>
+<% endif %>
+<% if tbl.get('graph_path') %>
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.82\textwidth,keepaspectratio]{\detokenize{<< tbl.get('graph_path')|normalize_path >>}}
+  \caption{<% if tbl.title %><< tbl.title|esc >> â€” Graph<% else %>Graph<% endif %>}
+\end{figure}
+\medskip
+<% endif %>
+<% endfor %>
+<% endif %>
+<% endif %>
+
+<% if exp.include_graph %>
+<% if exp.graph_image %>
+\secgap
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.75\textwidth,keepaspectratio]{\detokenize{<< exp.graph_image|normalize_path >>}}
+  \caption{<% if exp.graph_image_caption %><< exp.graph_image_caption|esc >><% else %>Graph / Plot<% endif %>}
+\end{figure}
+<% endif %>
+<% endif %>
+
+<% if exp.include_calculation %>
+\secgap
+\subsection*{Calculation}
+\shortrule
+<% if exp.calculation and exp.calculation.strip() %>
+\noindent << exp.calculation|raw if exp.latex_calculation else exp.calculation|esc >>
+<% endif %>
+
+%% Extra calculation pages (Maintains Left/Even page parity)
+<% set calc_pages = (exp.calc_extra_pages if exp.calc_extra_pages else 0)|int %>
+<% if calc_pages >= 1 %>
+<% for page_i in range(calc_pages) %>
+\newpage
+\mbox{}
+<% endfor %>
+<% endif %>
+
+<% endif %>
+
+%% Switch back to Column 1 (Right Page / Odd Page) for Study Questions
+\switchcolumn[1]
+
+<% if exp.include_study_questions %>
+<% set sq_pts = json_loads(exp.study_questions_json) %>
+<% if sq_pts %>
+\vspace{1.1cm}
+\subsection*{Study Questions}
+\shortrule
+<% set sq_pts_nonempty = sq_pts|selectattr('text')|list %>
+<% if sq_pts_nonempty %>
+\begin{enumerate}[leftmargin=2em,itemsep=14pt,topsep=2pt,parsep=0pt]
+<% for pt in sq_pts_nonempty %>
+  \item << pt.text|esc >>
+  <% set n_blanks = pt.blanks|int %>
+<% for _ in range(n_blanks) %>\writeline
+<% endfor %>
+<% if n_blanks > 0 %>
+
+\vspace{2pt}<% endif %>
+<% endfor %>
+\end{enumerate}
+<% endif %>
+\secgap
+<% endif %>
+<% endif %>
+
+%% ==============================================================
+%% Close the first parallel block. Paracol synchronizes the pages
+%% so the document state is now at the absolute latest page used.
+%% ==============================================================
+\end{paracol}
+
+%% ==============================================================
+%% Force a jump to the next available ODD (Right) page.
+%% ==============================================================
+\cleardoublepage
+
+%% ==============================================================
+%% Re-open a parallel environment for Block 3 to maintain the
+%% odd-page strict formatting if it happens to overflow.
+%% ==============================================================
+\begin{paracol}[1]*{2}
+\switchcolumn[1]
+
+<% if exp.include_result %>
+\subsection*{Result}
+\shortrule
+<% set r_lines = (exp.result_lines if exp.result_lines else 7)|int %>
+<% for _ in range(r_lines) %>\writeline
+<% endfor %>
+<% endif %>
+
+<% if exp.include_conclusion %>
+\secgap
+\vspace{1.0cm}
+\subsection*{Conclusion}
+\shortrule
+<% set c_lines = (exp.conclusion_lines if exp.conclusion_lines else 6)|int %>
+<% for _ in range(c_lines) %>\writeline
+<% endfor %>
+<% endif %>
+
+\vspace*{\fill}
+\vspace*{1.6cm}
+\begin{flushright}
+  \renewcommand{\arraystretch}{1.3}
+  \arrayrulecolor{navyblue}
+  \begin{tabular}{|>{\centering\arraybackslash}p{3.6cm}|}
+    \hline
+    \rowcolor{navyblue}
+    \textcolor{white}{\textbf{\footnotesize Checked \& Signed}} \\
+    \hline
+    \rule{0pt}{1.5cm} \\
+    \hline
+    \footnotesize Date:\hfill\rule{2.0cm}{0.4pt} \\[3pt]
+    \hline
+  \end{tabular}
+  \renewcommand{\arraystretch}{1}
+  \arrayrulecolor{black}
+\end{flushright}
+
+%% Close the parallel environment for this experiment
+\end{paracol}
+
+<% endfor %>
+\end{document}

@@ -1,0 +1,45 @@
+# ScripTex Requirements
+
+# Flask and extensions
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Flask-Limiter==3.5.0
+Flask-WTF>=1.2.0
+
+# Database
+SQLAlchemy==2.0.36
+
+# Validation
+pydantic==2.10.0
+pydantic[email]==2.10.0
+
+# Security
+Werkzeug==3.0.1
+
+# Production server
+gunicorn==21.2.0
+
+# Multiprocess-safe log rotation (for gunicorn multi-worker deployments)
+concurrent-log-handler>=0.9.24
+
+# Environment
+python-dotenv==1.0.0
+
+# Python version requirement
+# Python 3.10+
+
+# Testing
+pytest>=8.0
+pytest-flask>=1.3
+
+# Optional future upgrade
+structlog>=24.0.0
+
+# Graph generation for PDF (table auto-plots)
+matplotlib>=3.8.0
+
+# PDF generation and template rendering
+Jinja2>=3.1.3
+pypandoc>=1.12
+# Note: Pandoc must be installed separately (https://pandoc.org/install.html)

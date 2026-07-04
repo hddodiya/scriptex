@@ -1,0 +1,37 @@
+/*
+ * easymde-compact.css
+ * Loaded AFTER easymde.min.css so these rules win by document order.
+ * Shrinks toolbar to ≈ two lines of text (max 50px).
+ * Buttons 22px, icons 12px, tight padding.
+ */
+
+.editor-toolbar:not(.fullscreen) {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    padding: 3px 4px !important;
+    height: 40px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+}
+
+.editor-toolbar button,
+.editor-toolbar .easymde-dropdown {
+    height: 24px !important;
+    min-width: 24px !important;
+    line-height: 24px !important;
+    padding: 0 3px !important;
+    margin: 0 1px !important;
+    flex-shrink: 0 !important;
+}
+
+.editor-toolbar button i,
+.editor-toolbar button::after {
+    font-size: 13px !important;
+}
+
+.editor-toolbar i.separator {
+    height: 16px !important;
+    margin: 0 3px !important;
+    border-left-width: 1px !important;
+    flex-shrink: 0 !important;
+}

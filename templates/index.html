@@ -1,0 +1,620 @@
+{% extends "base.html" %}
+
+{% block title %}Scriptex — Home{% endblock %}
+
+{% block head %}
+<style>
+  /* ── Stats strip ─────────────────────────────────────────────────── */
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow .15s, transform .15s;
+  }
+  .stat-card:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+  .stat-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; flex-shrink: 0;
+  }
+  .stat-icon.blue  { background: var(--accent-dim); color: var(--accent); }
+  .stat-icon.teal  { background: var(--teal-dim);   color: var(--teal); }
+  .stat-icon.amber { background: #fef3c7;            color: #d97706; }
+  .stat-label {
+    font-size: .7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--text-muted);
+  }
+  .stat-value {
+    font-size: 1.6rem; font-weight: 800; color: var(--navy);
+    line-height: 1.1; font-family: var(--mono);
+  }
+
+  /* ── Toolbar ────────────────────────────────────────────────────── */
+  .toolbar {
+    display: flex; align-items: center;
+    gap: .75rem; flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+
+  /* ── Filter pills ────────────────────────────────────────────────── */
+  .filter-pills { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: .35rem;
+    padding: .3rem .75rem; border-radius: 99px;
+    font-size: .75rem; font-weight: 700;
+    border: 1.5px solid var(--border);
+    cursor: pointer; transition: all .15s;
+    background: var(--surface); color: var(--text-muted);
+    user-select: none;
+  }
+  .pill:hover { border-color: var(--accent); color: var(--accent); }
+  .pill.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .pill .pill-count {
+    background: var(--border); color: var(--text-muted);
+    border-radius: 99px; padding: 0 .35rem;
+    font-size: .65rem; line-height: 1.6; min-width: 18px; text-align: center;
+  }
+  .pill.active .pill-count { background: rgba(255,255,255,.25); color: #fff; }
+
+  /* ── Journal cards ───────────────────────────────────────────────── */
+  .journal-card {
+    border-left: 4px solid var(--j-accent, var(--accent)) !important;
+    transition: box-shadow .18s, transform .18s;
+  }
+  .journal-card:hover {
+    box-shadow: var(--shadow-lg) !important;
+    transform: translateY(-3px);
+  }
+  .journal-card .card-body {
+    padding: 1.25rem 1.35rem !important;
+  }
+  .jcard-hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: .85rem 0 .8rem;
+  }
+  .exp-chip {
+    display: inline-flex; align-items: center; gap: .3rem;
+    font-size: .7rem; font-weight: 600; color: var(--text-muted);
+    padding: .25rem .6rem;
+    background: var(--bg); border-radius: 6px; border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  /* ── Offcanvas ────────────────────────────────────────────────────── */
+  .offcanvas { max-width: 420px; }
+  .offcanvas-header { background: var(--navy); color: #fff; }
+  .offcanvas-header .btn-close { filter: invert(1) brightness(2); }
+
+  /* ── Empty state ──────────────────────────────────────────────────── */
+  .empty-state {
+    text-align: center; padding: 4rem 1rem;
+    border: 2px dashed var(--border);
+    border-radius: calc(var(--radius) * 1.5);
+    background: var(--surface);
+  }
+  .empty-icon {
+    width: 72px; height: 72px; border-radius: 18px;
+    background: var(--accent-dim);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem; color: var(--accent);
+    margin: 0 auto 1.25rem;
+  }
+
+  @media (max-width: 576px) {
+    .stats-strip { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* ── Admin panel banner ────────────────────────────────────────── */
+  .admin-panel-banner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--surface);
+    border: 1.5px solid rgba(99,102,241,.35);
+    border-left: 4px solid #6366f1;
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+    text-decoration: none;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow .15s, transform .15s, border-color .15s;
+  }
+  .admin-panel-banner:hover {
+    box-shadow: var(--shadow);
+    transform: translateY(-1px);
+    border-color: #6366f1;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{#
+  Assign accent colours to programs by their position in the programs list.
+  We avoid palette|length (pipe precedence bug) and ns.programs.index()
+  (unsupported in Jinja2). Colours are hardcoded per index branch.
+#}
+{% set COLORS = ['#3b82f6','#0d9488','#8b5cf6','#f59e0b','#ec4899','#10b981'] %}
+
+{# Build a dict: program name -> accent colour #}
+{% set color_map = {} %}
+{% for p in programs %}
+  {% if   loop.index0 == 0 %}{% if color_map.update({p.name: COLORS[0]}) %}{% endif %}
+  {% elif loop.index0 == 1 %}{% if color_map.update({p.name: COLORS[1]}) %}{% endif %}
+  {% elif loop.index0 == 2 %}{% if color_map.update({p.name: COLORS[2]}) %}{% endif %}
+  {% elif loop.index0 == 3 %}{% if color_map.update({p.name: COLORS[3]}) %}{% endif %}
+  {% elif loop.index0 == 4 %}{% if color_map.update({p.name: COLORS[4]}) %}{% endif %}
+  {% else %}{% if color_map.update({p.name: COLORS[5]}) %}{% endif %}
+  {% endif %}
+{% endfor %}
+
+{# ── Stats Strip ── #}
+{% if current_user.is_admin %}
+<a href="{{ url_for('admin.templates') }}" class="admin-panel-banner">
+  <div class="stat-icon" style="background:rgba(99,102,241,.15);color:#6366f1;width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;">
+    <i class="bi bi-shield-lock-fill"></i>
+  </div>
+  <div style="flex:1">
+    <div class="stat-label" style="color:#6366f1;">Admin Panel</div>
+    <div style="font-size:.85rem;font-weight:600;color:var(--navy);">Manage Journal Templates</div>
+    <div style="font-size:.72rem;color:var(--text-muted);">Configure section defaults per program</div>
+  </div>
+  <i class="bi bi-arrow-right-circle" style="font-size:1.3rem;color:#6366f1;opacity:.7;"></i>
+</a>
+{% endif %}
+
+<div class="stats-strip">
+  <div class="stat-card">
+    <div class="stat-icon blue"><i class="bi bi-journals"></i></div>
+    <div>
+      <div class="stat-label">Total Journals</div>
+      <div class="stat-value" id="statJournals">{{ pagination.total }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon teal"><i class="bi bi-mortarboard"></i></div>
+    <div>
+      <div class="stat-label">Programs</div>
+      <div class="stat-value">{{ programs | length }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon amber"><i class="bi bi-book"></i></div>
+    <div>
+      <div class="stat-label">Subjects</div>
+      <div class="stat-value" id="statSubjects">—</div>
+    </div>
+  </div>
+</div>
+
+{# ── Toolbar ── #}
+<div class="toolbar">
+
+  <div class="filter-pills" id="filterPills">
+    <button class="pill active" data-program="">
+      All <span class="pill-count" id="countAll">{{ pagination.total }}</span>
+    </button>
+    {% for p in programs %}
+    <button class="pill" data-program="{{ p.name }}">
+      {{ p.name }} <span class="pill-count">0</span>
+    </button>
+    {% endfor %}
+  </div>
+
+  <div class="ms-auto" style="min-width:220px">
+    <div class="input-group input-group-sm">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input type="text" class="form-control" id="searchInput"
+             placeholder="Search journals…">
+      <button class="btn btn-outline-secondary" type="button" id="clearSearch">
+        <i class="bi bi-x"></i>
+      </button>
+    </div>
+  </div>
+
+  {% if current_user.is_teacher %}
+  <button class="btn btn-primary btn-sm d-flex align-items-center gap-1"
+          data-bs-toggle="offcanvas" data-bs-target="#newJournalCanvas">
+    <i class="bi bi-journal-plus"></i>
+    <span class="d-none d-sm-inline">New Journal</span>
+  </button>
+  {% endif %}
+
+</div>
+
+{# ── Journal Grid ── #}
+{% if pagination.journals %}
+<div class="row g-3" id="journalGrid">
+  {% for j in pagination.journals %}
+  {% set accent = color_map.get(j.subject.semester.program.name, '#3b82f6') %}
+  <div class="col-md-4 journal-card-wrap"
+       data-program="{{ j.subject.semester.program.name }}"
+       data-search="{{ (j.subject.semester.program.name ~ ' ' ~ j.subject.name ~ ' ' ~ j.title) | lower }}">
+
+    <div class="card shadow-sm h-100 journal-card"
+         style="--j-accent: {{ accent }}">
+
+      <div class="card-body d-flex flex-column">
+
+        {# Badges + exp count #}
+        <div class="d-flex align-items-start justify-content-between mb-3">
+          <div class="d-flex flex-wrap gap-1">
+            <span class="badge program-badge">{{ j.subject.semester.program.name }}</span>
+            <span class="badge semester-badge">Sem {{ j.subject.semester.number }}</span>
+          </div>
+          <span class="exp-chip ms-2">
+            <i class="bi bi-flask"></i>
+            {{ j.experiments | length }}
+            {{ 'exp' if j.experiments | length == 1 else 'exps' }}
+          </span>
+        </div>
+
+        {# Subject #}
+        <div class="text-muted fw-semibold mb-1" style="font-size:.78rem">
+          {{ j.subject.name }}
+          {% if j.subject.code %}
+          <span class="font-mono" style="font-size:.72rem; opacity:.7;">({{ j.subject.code }})</span>
+          {% endif %}
+        </div>
+
+        {# Title #}
+        <h6 class="fw-bold mb-0" style="color:var(--navy); line-height:1.35; font-size:1rem;">
+          {{ j.title }}
+        </h6>
+
+        <hr class="jcard-hr">
+
+        {# Actions #}
+        <div class="d-flex gap-3 align-items-center">
+          <a href="/journal/{{ j.id }}" class="btn btn-sm btn-primary flex-fill">
+            <i class="bi bi-folder2-open me-1"></i>Open
+          </a>
+          <a href="{{ url_for('pdf.preview', id=j.id) }}" target="_blank"
+             class="btn btn-sm btn-outline-secondary" title="Preview PDF">
+            <i class="bi bi-file-earmark-pdf"></i>
+          </a>
+          {% if j.user_id == current_user.id and current_user.is_teacher %}
+            <button class="btn btn-sm btn-outline-danger" title="Delete"
+              onclick="confirmDelete({{ url_for('journals.delete', id=j.id) | tojson }}, {{ ('Delete journal <strong>%s</strong> and all its experiments?' % j.title) | tojson }})">
+            <i class="bi bi-trash3"></i>
+          </button>
+          {% endif %}
+        </div>
+
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="text-center py-5 d-none" id="noResults">
+  <i class="bi bi-search fs-2 text-muted opacity-50"></i>
+  <p class="mt-2 mb-0 text-muted">No journals match your search.</p>
+</div>
+
+{# ── Pagination controls ── #}
+{% if pagination.total_pages > 1 %}
+<div class="d-flex align-items-center justify-content-center gap-2 mt-4">
+
+  {% if pagination.has_prev %}
+    <a href="{{ url_for('journals.index', page=pagination.page - 1) }}"
+       class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-chevron-left me-1"></i>Prev
+    </a>
+  {% else %}
+    <button class="btn btn-sm btn-outline-secondary" disabled>
+      <i class="bi bi-chevron-left me-1"></i>Prev
+    </button>
+  {% endif %}
+
+  <span class="text-muted small font-mono">
+    Page {{ pagination.page }} / {{ pagination.total_pages }}
+  </span>
+
+  {% if pagination.has_next %}
+    <a href="{{ url_for('journals.index', page=pagination.page + 1) }}"
+       class="btn btn-sm btn-primary">
+      Next<i class="bi bi-chevron-right ms-1"></i>
+    </a>
+  {% else %}
+    <button class="btn btn-sm btn-primary" disabled>
+      Next<i class="bi bi-chevron-right ms-1"></i>
+    </button>
+  {% endif %}
+
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon"><i class="bi bi-journals"></i></div>
+  {% if current_user.is_teacher %}
+  <button class="btn btn-primary"
+          data-bs-toggle="offcanvas" data-bs-target="#newJournalCanvas">
+    <i class="bi bi-journal-plus me-1"></i>Create First Journal
+  </button>
+  {% else %}
+  <p class="text-muted small">Ask your teacher to share a journal with you.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+
+{# ── Offcanvas: New Journal Form ── #}
+<div class="offcanvas offcanvas-end" tabindex="-1" id="newJournalCanvas"
+     aria-labelledby="newJournalLabel">
+  <div class="offcanvas-header">
+    <h6 class="offcanvas-title fw-bold d-flex align-items-center gap-2"
+        id="newJournalLabel">
+      <i class="bi bi-journal-plus"></i> New Journal
+    </h6>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body">
+    <form method="POST" action="/" id="createJournalForm" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="mb-3">
+        <label class="form-label">Program</label>
+        <div class="input-group">
+          <select class="form-select" name="program_id" id="programSelect" required>
+            <option value="">— select —</option>
+            {% for p in programs %}
+              <option value="{{ p.id }}">{{ p.name }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-outline-secondary" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#newProgramBox"
+                  title="Add new program">
+            <i class="bi bi-plus-lg"></i>
+          </button>
+        </div>
+        <div class="collapse mt-2" id="newProgramBox">
+          <div class="input-group input-group-sm">
+            <input type="text" class="form-control" id="newProgramName"
+                   placeholder="Program name">
+            <button class="btn btn-teal" type="button" id="addProgramBtn">Add</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Semester</label>
+        <div class="input-group">
+          <select class="form-select" name="semester_id" id="semesterSelect"
+                  required disabled>
+            <option value="">— select program first —</option>
+          </select>
+          <button class="btn btn-outline-secondary" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#newSemesterBox"
+                  id="addSemesterToggle" title="Add new semester" disabled>
+            <i class="bi bi-plus-lg"></i>
+          </button>
+        </div>
+        <div class="collapse mt-2" id="newSemesterBox">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text">Sem</span>
+            <input type="number" class="form-control" id="newSemesterNumber"
+                   placeholder="e.g. 3" min="1" max="12">
+            <button class="btn btn-teal" type="button" id="addSemesterBtn">Add</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Subject</label>
+        <div class="input-group">
+          <select class="form-select" name="subject_id" id="subjectSelect"
+                  required disabled>
+            <option value="">— select semester first —</option>
+          </select>
+          <button class="btn btn-outline-secondary" type="button"
+                  data-bs-toggle="collapse" data-bs-target="#newSubjectBox"
+                  id="addSubjectToggle" title="Add new subject" disabled>
+            <i class="bi bi-plus-lg"></i>
+          </button>
+        </div>
+        <div class="collapse mt-2" id="newSubjectBox">
+          <div class="row g-2">
+            <div class="col-8">
+              <input type="text" class="form-control form-control-sm"
+                     id="newSubjectName" placeholder="Subject name">
+            </div>
+            <div class="col-4">
+              <input type="text" class="form-control form-control-sm"
+                     id="newSubjectCode" placeholder="Code">
+            </div>
+            <div class="col-12">
+              <button class="btn btn-teal btn-sm w-100" type="button"
+                      id="addSubjectBtn">Add Subject</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label">Journal Title</label>
+        <input type="text" class="form-control" name="title" required
+               placeholder="e.g. Physics Lab Journal">
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100">
+        <i class="bi bi-journal-plus me-1"></i>Create Journal
+      </button>
+
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ── Cascading dropdowns ── */
+const programSel  = document.getElementById('programSelect');
+const semesterSel = document.getElementById('semesterSelect');
+const subjectSel  = document.getElementById('subjectSelect');
+const semToggle   = document.getElementById('addSemesterToggle');
+const subToggle   = document.getElementById('addSubjectToggle');
+
+function setOptions(sel, items, placeholder) {
+  sel.innerHTML = '<option value="">' + placeholder + '</option>';
+  items.forEach(function(i) {
+    var o = document.createElement('option');
+    o.value = i.id; o.textContent = i.label;
+    sel.appendChild(o);
+  });
+}
+
+programSel.addEventListener('change', async function() {
+  var pid = programSel.value;
+  semesterSel.value = ''; subjectSel.value = '';
+  semesterSel.disabled = !pid; subjectSel.disabled = true;
+  semToggle.disabled   = !pid; subToggle.disabled   = true;
+  if (!pid) { setOptions(semesterSel, [], '— select program first —'); return; }
+  var r    = await fetch('/api/programs/' + pid + '/semesters');
+  var data = await r.json();
+  setOptions(semesterSel, data.map(function(s) { return {id: s.id, label: 'Semester ' + s.number}; }), '— select semester —');
+  setOptions(subjectSel,  [], '— select semester first —');
+});
+
+semesterSel.addEventListener('change', async function() {
+  var sid = semesterSel.value;
+  subjectSel.value = ''; subjectSel.disabled = !sid;
+  subToggle.disabled = !sid;
+  if (!sid) { setOptions(subjectSel, [], '— select semester first —'); return; }
+  var r    = await fetch('/api/semesters/' + sid + '/subjects');
+  var data = await r.json();
+  setOptions(subjectSel, data.map(function(s) { return {id: s.id, label: s.name + (s.code ? ' (' + s.code + ')' : '')}; }), '— select subject —');
+});
+
+async function postJSON(url, body) {
+  var csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+  var r = await fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+document.getElementById('addProgramBtn').addEventListener('click', async function() {
+  var name = document.getElementById('newProgramName').value.trim();
+  if (!name) return;
+  var d = await postJSON('/api/programs', {name: name});
+  if (d.id) {
+    programSel.appendChild(new Option(d.name, d.id, true, true));
+    programSel.dispatchEvent(new Event('change'));
+    document.getElementById('newProgramName').value = '';
+    var el = bootstrap.Collapse.getInstance(document.getElementById('newProgramBox'));
+    if (el) el.hide();
+  }
+});
+
+document.getElementById('addSemesterBtn').addEventListener('click', async function() {
+  var num = document.getElementById('newSemesterNumber').value.trim();
+  var pid = programSel.value;
+  if (!num || !pid) return;
+  var d = await postJSON('/api/semesters', {number: parseInt(num), program_id: parseInt(pid)});
+  if (d.id) {
+    semesterSel.appendChild(new Option('Semester ' + d.number, d.id, true, true));
+    semesterSel.dispatchEvent(new Event('change'));
+    document.getElementById('newSemesterNumber').value = '';
+    var el = bootstrap.Collapse.getInstance(document.getElementById('newSemesterBox'));
+    if (el) el.hide();
+  }
+});
+
+document.getElementById('addSubjectBtn').addEventListener('click', async function() {
+  var name  = document.getElementById('newSubjectName').value.trim();
+  var code  = document.getElementById('newSubjectCode').value.trim();
+  var semId = semesterSel.value;
+  if (!name || !semId) return;
+  var d = await postJSON('/api/subjects', {name: name, code: code, semester_id: parseInt(semId)});
+  if (d.id) {
+    var label = d.name + (d.code ? ' (' + d.code + ')' : '');
+    subjectSel.appendChild(new Option(label, d.id, true, true));
+    document.getElementById('newSubjectName').value = '';
+    document.getElementById('newSubjectCode').value = '';
+    var el = bootstrap.Collapse.getInstance(document.getElementById('newSubjectBox'));
+    if (el) el.hide();
+  }
+});
+
+/* ── Filter + search ── */
+var searchInput  = document.getElementById('searchInput');
+var noResults    = document.getElementById('noResults');
+var statJournals = document.getElementById('statJournals');
+var statSubjects = document.getElementById('statSubjects');
+var cards        = Array.from(document.querySelectorAll('.journal-card-wrap'));
+var pills        = Array.from(document.querySelectorAll('.pill'));
+var activeProgram = '';
+var paginationTotal = {{ pagination.total }};
+
+/* Unique subjects count */
+var subjectSet = new Set();
+cards.forEach(function(c) { subjectSet.add(c.dataset.program + ':' + c.querySelector('.text-muted.fw-semibold').textContent.trim()); });
+if (statSubjects) statSubjects.textContent = subjectSet.size;
+
+/* Per-program counts on pills */
+pills.forEach(function(pill) {
+  var prog = pill.dataset.program;
+  if (prog) {
+    var n = cards.filter(function(c) { return c.dataset.program === prog; }).length;
+    pill.querySelector('.pill-count').textContent = n;
+  }
+});
+
+function filterCards() {
+  var q = (searchInput ? searchInput.value : '').toLowerCase().trim();
+  var visible = 0;
+  cards.forEach(function(c) {
+    var matchSearch  = !q || c.dataset.search.includes(q);
+    var matchProgram = !activeProgram || c.dataset.program === activeProgram;
+    var show = matchSearch && matchProgram;
+    c.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  // Keep the stat showing the server total; only update it when the user
+  // is actively filtering within the current page.
+  if (statJournals) {
+    statJournals.textContent = (q || activeProgram) ? visible : paginationTotal;
+  }
+  if (noResults) noResults.classList.toggle('d-none', visible > 0 || cards.length === 0);
+}
+
+pills.forEach(function(pill) {
+  pill.addEventListener('click', function() {
+    pills.forEach(function(p) { p.classList.remove('active'); });
+    pill.classList.add('active');
+    activeProgram = pill.dataset.program;
+    filterCards();
+  });
+});
+
+if (searchInput) {
+  searchInput.addEventListener('input', filterCards);
+}
+var clearBtn = document.getElementById('clearSearch');
+if (clearBtn) {
+  clearBtn.addEventListener('click', function() {
+    if (searchInput) searchInput.value = '';
+    filterCards();
+  });
+}
+
+filterCards();
+</script>
+{% endblock %}

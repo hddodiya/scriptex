@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}ScripTex{% endblock %}</title>
+  <link href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <style>
+    /* ══════════════════════════════════════════════════════════════
+       LIGHT THEME  (default)
+    ══════════════════════════════════════════════════════════════ */
+    :root {
+      --navy:        #0f1f3d;
+      --navy-mid:    #1a3060;
+      --navy-light:  #2d4e8f;
+      --accent:      #3b82f6;
+      --accent-dim:  #dbeafe;
+      --teal:        #0d9488;
+      --teal-dim:    #ccfbf1;
+      --amber:       #f59e0b;
+      --red-dim:     #fee2e2;
+      --bg:          #f0f3f9;
+      --surface:     #ffffff;
+      --surface-2:   #f8fafc;
+      --border:      #e2e8f0;
+      --text:        #0f172a;
+      --text-muted:  #64748b;
+      --radius:      10px;
+      --shadow-sm:   0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+      --shadow:      0 4px 16px rgba(15,31,61,.10);
+      --shadow-lg:   0 8px 32px rgba(15,31,61,.14);
+      --font:        'Figtree', system-ui, sans-serif;
+      --mono:        'JetBrains Mono', monospace;
+      /* form inputs */
+      --input-bg:    #ffffff;
+      --input-text:  #0f172a;
+      /* navbar */
+      --navbar-bg:   #0f1f3d;
+      --navbar-border: transparent;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+       DARK THEME
+       Philosophy: rich blue-slate depths, high-contrast text,
+       layered surfaces with visible but non-harsh borders,
+       electric-blue accent that pops without overpowering.
+    ══════════════════════════════════════════════════════════════ */
+    [data-theme="dark"] {
+      --navy:        #162035;
+      --navy-mid:    #1e2d4a;
+      --navy-light:  #2a4070;
+
+      /* Electric blue — bright enough to glow on deep backgrounds   */
+      --accent:      #5e9ef7;
+      --accent-dim:  rgba(94,158,247,.17);
+
+      /* Vibrant emerald                                              */
+      --teal:        #34d399;
+      --teal-dim:    rgba(52,211,153,.15);
+
+      --amber:       #fcd34d;
+      --red-dim:     rgba(239,68,68,.18);
+
+      /* Deep layered backgrounds — richly dark but not oppressive    */
+      --bg:          #070b14;
+      --surface:     #0d1523;
+      --surface-2:   #121e33;
+      --border:      #1c2d46;
+
+      /* High-contrast typography                                     */
+      --text:        #e6ecf8;
+      --text-muted:  #6880a4;
+
+      /* Shadows with a whisper of blue glow                          */
+      --shadow-sm:   0 1px 4px rgba(0,0,0,.55);
+      --shadow:      0 4px 20px rgba(0,0,0,.65);
+      --shadow-lg:   0 8px 40px rgba(0,0,0,.75), 0 0 0 1px rgba(94,158,247,.09);
+
+      /* Inputs                                                       */
+      --input-bg:    #0a1220;
+      --input-text:  #e6ecf8;
+
+      /* Navbar — absolute darkest surface                            */
+      --navbar-bg:   #040811;
+      --navbar-border: rgba(94,158,247,.16);
+    }
+
+    /* ── Universal smooth transition ─────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { transition: none; }  /* prevent flash on load */
+
+    body,
+    .card, .card-header, .card-body, .card-footer,
+    .app-navbar,
+    .form-control, .form-select,
+    .modal-content,
+    .nav-dropdown,
+    .offcanvas, .offcanvas-header, .offcanvas-body,
+    .alert,
+    .table,
+    .btn-outline-secondary,
+    .input-group-text {
+      transition:
+        background-color .28s ease,
+        color            .22s ease,
+        border-color     .22s ease,
+        box-shadow       .28s ease;
+    }
+
+    body {
+      font-family:    var(--font);
+      background:     var(--bg);
+      color:          var(--text);
+      min-height:     100vh;
+      display:        flex;
+      flex-direction: column;
+    }
+
+    /* ── Navbar ──────────────────────────────────────────────── */
+    .app-navbar {
+      background:    var(--navbar-bg);
+      padding:       0;
+      position:      sticky;
+      top:           0;
+      z-index:       1040;
+      box-shadow:    0 1px 0 var(--navbar-border), 0 2px 12px rgba(0,0,0,.3);
+    }
+    .app-navbar .inner {
+      display:     flex;
+      align-items: center;
+      padding:     .75rem 2rem;
+      gap:         1rem;
+    }
+    .app-navbar .brand {
+      display:         flex;
+      align-items:     center;
+      gap:             .6rem;
+      text-decoration: none;
+      color:           #fff;
+      font-weight:     800;
+      font-size:       1.15rem;
+      letter-spacing:  -.01em;
+    }
+    .app-navbar .brand .icon-wrap {
+      width: 32px; height: 32px;
+      background:    var(--accent);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 12px rgba(94,158,247,.35);
+      transition: box-shadow .28s;
+    }
+    [data-theme="light"] .app-navbar .brand .icon-wrap {
+      box-shadow: none;
+    }
+    .app-navbar .brand .icon-wrap i { color: #fff; font-size: 1rem; }
+
+    .app-navbar .breadcrumb-trail {
+      font-size: .8rem;
+      color:     rgba(255,255,255,.5);
+      display: flex; align-items: center; gap: .35rem;
+    }
+    .app-navbar .breadcrumb-trail a { color: rgba(255,255,255,.6); text-decoration: none; }
+    .app-navbar .breadcrumb-trail a:hover { color: #fff; }
+
+    /* ── Theme toggle button ─────────────────────────────────── */
+    .theme-toggle {
+      display:       flex;
+      align-items:   center;
+      gap:           0;
+      background:    rgba(255,255,255,.08);
+      border:        1px solid rgba(255,255,255,.14);
+      border-radius: 99px;
+      padding:       3px;
+      cursor:        pointer;
+      transition:    background .2s, border-color .2s, box-shadow .2s;
+      flex-shrink:   0;
+    }
+    .theme-toggle:hover {
+      background:   rgba(255,255,255,.14);
+      border-color: rgba(255,255,255,.25);
+    }
+    [data-theme="dark"] .theme-toggle {
+      background:   rgba(94,158,247,.10);
+      border-color: rgba(94,158,247,.22);
+      box-shadow:   0 0 10px rgba(94,158,247,.15);
+    }
+    [data-theme="dark"] .theme-toggle:hover {
+      background:   rgba(94,158,247,.18);
+      border-color: rgba(94,158,247,.40);
+    }
+
+    .theme-toggle .tog-pip {
+      width:  26px; height: 26px;
+      border-radius: 99px;
+      display:       flex;
+      align-items:   center;
+      justify-content: center;
+      font-size:     .82rem;
+      transition:    background .22s, transform .22s, box-shadow .22s;
+      color:         rgba(255,255,255,.55);
+    }
+    /* Sun pill — active in light mode */
+    .theme-toggle .tog-sun {
+      background: rgba(255,255,255,.0);
+    }
+    [data-theme="light"] .theme-toggle .tog-sun {
+      background: #fff;
+      color:      #f59e0b;
+      box-shadow: 0 1px 4px rgba(0,0,0,.18);
+    }
+    /* Moon pill — active in dark mode */
+    .theme-toggle .tog-moon {
+      background: rgba(255,255,255,.0);
+    }
+    [data-theme="dark"] .theme-toggle .tog-moon {
+      background: rgba(94,158,247,.25);
+      color:      #5e9ef7;
+      box-shadow: 0 0 8px rgba(94,158,247,.4);
+    }
+
+    /* ── User menu ───────────────────────────────────────────── */
+    .nav-user-menu {
+      margin-left: auto;
+      display:     flex;
+      align-items: center;
+      gap:         .5rem;
+      position:    relative;
+    }
+    /* theme toggle moves to the far right — no extra margin needed */
+    .app-navbar .inner > .theme-toggle {
+      margin-left: 0;
+    }
+    .nav-user-btn {
+      display:      flex;
+      align-items:  center;
+      gap:          .45rem;
+      background:   rgba(255,255,255,.10);
+      border:       1px solid rgba(255,255,255,.18);
+      border-radius: 8px;
+      padding:      .38rem .7rem;
+      color:        #fff;
+      font-family:  var(--font);
+      font-size:    .82rem;
+      font-weight:  600;
+      cursor:       pointer;
+      transition:   background .15s;
+      text-decoration: none;
+    }
+    .nav-user-btn:hover, .nav-user-btn:focus {
+      background: rgba(255,255,255,.18);
+      color: #fff;
+    }
+    .nav-avatar {
+      width: 26px; height: 26px;
+      background:    var(--accent);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size:  .72rem; font-weight: 800;
+      flex-shrink: 0;
+    }
+    .nav-dropdown {
+      position:      absolute;
+      top:           calc(100% + 8px);
+      right:         0;
+      background:    var(--surface);
+      border:        1px solid var(--border);
+      border-radius: 12px;
+      box-shadow:    var(--shadow-lg);
+      min-width:     200px;
+      overflow:      hidden;
+      display:       none;
+      z-index:       1050;
+    }
+    .nav-dropdown.open { display: block; }
+    .nav-dd-header {
+      padding:        .75rem 1rem .6rem;
+      border-bottom:  1px solid var(--border);
+      background:     var(--surface-2);
+    }
+    .nav-dd-username { font-size: .9rem; font-weight: 800; color: var(--text); }
+    .nav-dd-label    { font-size: .7rem; color: var(--text-muted); margin-top: 1px; }
+    .nav-dd-item {
+      display:     flex;
+      align-items: center;
+      gap:         .55rem;
+      padding:     .55rem 1rem;
+      font-size:   .84rem; font-weight: 500; color: var(--text);
+      text-decoration: none;
+      transition:  background .12s;
+    }
+    .nav-dd-item:hover  { background: var(--surface-2); }
+    .nav-dd-item.danger { color: #f87171; }
+    [data-theme="light"] .nav-dd-item.danger { color: #dc2626; }
+    .nav-dd-item.danger:hover { background: var(--red-dim); }
+    .nav-dd-item i     { font-size: .9rem; opacity: .7; }
+    .nav-dd-divider    { height: 1px; background: var(--border); margin: .3rem 0; }
+
+    /* ── Layout ──────────────────────────────────────────────── */
+    .page-wrap {
+      padding:   1.75rem 8rem 4rem;
+      flex:      1 0 auto;
+    }
+
+    /* ── Flash messages ──────────────────────────────────────── */
+    .flash-stack {
+      padding:   .75rem 8rem 0;
+    }
+    .flash-stack .alert {
+      border:      none;
+      border-radius: var(--radius);
+      font-size:   .875rem;
+      font-weight: 500;
+      box-shadow:  var(--shadow-sm);
+      padding:     .65rem 1rem;
+    }
+    .alert-success { background: var(--teal-dim);  color: var(--teal); }
+    .alert-danger  { background: var(--red-dim);   color: #f87171; }
+    .alert-warning { background: rgba(251,191,36,.15); color: #fbbf24; }
+    [data-theme="light"] .alert-success { color: #0f5349; }
+    [data-theme="light"] .alert-danger  { color: #991b1b; }
+    [data-theme="light"] .alert-warning { background: #fef3c7; color: #92400e; }
+    .btn-close { filter: invert(.4); }
+    [data-theme="dark"] .btn-close { filter: invert(.7) brightness(1.5); }
+
+    /* ── Cards ───────────────────────────────────────────────── */
+    .card {
+      border:        1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow:    var(--shadow-sm);
+      background:    var(--surface);
+    }
+    /* Dark mode: subtle top highlight to suggest elevation */
+    [data-theme="dark"] .card {
+      background: var(--surface);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,.04);
+    }
+    .card-header {
+      background:    var(--navy);
+      color:         #fff;
+      border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0 !important;
+      border-bottom: none;
+      padding:       .9rem 1.25rem;
+    }
+    .card-header h5, .card-header h6 { margin: 0; font-weight: 700; }
+    .card-header.danger-header { background: #dc2626; }
+
+    /* ── Buttons ─────────────────────────────────────────────── */
+    .btn { font-family: var(--font); font-weight: 600; border-radius: 7px; }
+    .btn-navy {
+      background: var(--navy); color: #fff; border: none;
+    }
+    .btn-navy:hover, .btn-navy:focus { background: var(--navy-mid); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; border: none; }
+    .btn-accent:hover { background: #2563eb; color: #fff; }
+    .btn-teal   { background: var(--teal);   color: #fff; border: none; }
+    .btn-teal:hover { background: #0f766e; color: #fff; }
+
+    /* Outline buttons adapt to dark mode */
+    .btn-outline-secondary {
+      border-color: var(--border);
+      color:        var(--text-muted);
+    }
+    .btn-outline-secondary:hover {
+      background:   var(--surface-2);
+      border-color: var(--text-muted);
+      color:        var(--text);
+    }
+    [data-theme="dark"] .btn-outline-primary {
+      color:        var(--accent);
+      border-color: rgba(94,158,247,.35);
+    }
+    [data-theme="dark"] .btn-outline-primary:hover {
+      background:   rgba(94,158,247,.12);
+      border-color: var(--accent);
+      color:        var(--accent);
+    }
+    [data-theme="dark"] .btn-outline-danger {
+      color:        #f87171;
+      border-color: rgba(248,113,113,.3);
+    }
+    [data-theme="dark"] .btn-outline-danger:hover {
+      background:   rgba(248,113,113,.12);
+      border-color: #f87171;
+      color:        #f87171;
+    }
+
+    /* ── Badges ──────────────────────────────────────────────── */
+    .badge { font-weight: 600; font-size: .7rem; letter-spacing: .02em; }
+    .badge-prog, .program-badge  { background: var(--accent-dim); color: var(--accent); }
+    .badge-sem,  .semester-badge { background: rgba(139,92,246,.15); color: #a78bfa; }
+    .badge-subj, .subject-badge  { background: var(--teal-dim);    color: var(--teal); }
+    [data-theme="light"] .badge-prog, [data-theme="light"] .program-badge  { color: #1d4ed8; }
+    [data-theme="light"] .badge-sem,  [data-theme="light"] .semester-badge { background: #ede9fe; color: #5b21b6; }
+    [data-theme="light"] .badge-subj, [data-theme="light"] .subject-badge  { color: #0f766e; }
+
+    /* ── Form elements ───────────────────────────────────────── */
+    .form-control, .form-select {
+      background:   var(--input-bg);
+      color:        var(--input-text);
+      border-color: var(--border);
+      border-radius: 7px;
+      font-family:  var(--font);
+      font-size:    .875rem;
+      transition:   border-color .15s, box-shadow .15s, background .28s, color .22s;
+    }
+    .form-control:focus, .form-select:focus {
+      background:  var(--input-bg);
+      color:       var(--input-text);
+      border-color: var(--accent);
+      box-shadow:  0 0 0 3px rgba(94,158,247,.18);
+    }
+    /* Options inside selects don't inherit CSS vars in some browsers — force dark bg */
+    [data-theme="dark"] .form-select option {
+      background: #121e33;
+      color:      #e6ecf8;
+    }
+    [data-theme="dark"] .input-group-text {
+      background:   var(--surface-2);
+      border-color: var(--border);
+      color:        var(--text-muted);
+    }
+    textarea.form-control { min-height: 110px; resize: vertical; }
+    .form-label {
+      font-size:      .8rem;
+      font-weight:    700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color:          var(--text-muted);
+      margin-bottom:  .35rem;
+    }
+
+    /* ── Section divider labels ──────────────────────────────── */
+    .col-label {
+      font-size:      .65rem;
+      font-weight:    800;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color:          var(--text-muted);
+      border-bottom:  2px solid var(--border);
+      padding-bottom: .4rem;
+      margin-bottom:  1rem;
+    }
+
+    /* ── Experiment list rows ────────────────────────────────── */
+    .exp-row {
+      background:    var(--surface);
+      border:        1px solid var(--border);
+      border-radius: var(--radius);
+      transition:    box-shadow .15s, border-color .15s, background .28s;
+      cursor:        grab;
+      user-select:   none;
+    }
+    .exp-row:active { cursor: grabbing; }
+    .exp-row:hover  { box-shadow: var(--shadow); border-color: var(--accent); }
+    [data-theme="dark"] .exp-row:hover { border-color: rgba(94,158,247,.4); }
+    .exp-row.dragging  { opacity: .45; box-shadow: var(--shadow-lg); }
+    .exp-row.drag-over { border-top: 3px solid var(--accent); }
+    .exp-num {
+      font-family:  var(--mono);
+      font-size:    .75rem;
+      font-weight:  500;
+      background:   var(--navy);
+      color:        #fff;
+      border-radius: 5px;
+      padding:      .15rem .5rem;
+      white-space:  nowrap;
+    }
+    .drag-handle { color: var(--border); font-size: 1.1rem; cursor: grab; }
+
+    /* ── Tables ──────────────────────────────────────────────── */
+    .table {
+      color:        var(--text);
+      border-color: var(--border);
+    }
+    .table thead th { background: var(--navy); color: #fff; border-color: transparent; }
+    .table > :not(caption) > * > * { background: transparent; color: inherit; }
+    [data-theme="dark"] .table-hover > tbody > tr:hover > * {
+      background: var(--surface-2);
+    }
+    .dyn-table thead th { background: var(--navy); color: #fff; }
+    .table-card { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+
+    /* ── Modals ──────────────────────────────────────────────── */
+    .modal-content {
+      background:   var(--surface);
+      border-color: var(--border);
+      color:        var(--text);
+    }
+    .modal-header, .modal-footer { border-color: var(--border); }
+    [data-theme="dark"] .modal-content {
+      box-shadow: 0 25px 60px rgba(0,0,0,.7), 0 0 0 1px rgba(94,158,247,.08);
+    }
+
+    /* ── Offcanvas ───────────────────────────────────────────── */
+    .offcanvas {
+      background: var(--surface);
+      color:      var(--text);
+      border-color: var(--border);
+    }
+    .offcanvas-header {
+      background:  var(--navy);
+      color:       #fff;
+      border-bottom: none;
+    }
+    [data-theme="dark"] .offcanvas {
+      box-shadow: -8px 0 40px rgba(0,0,0,.6);
+    }
+
+    /* ── Image preview ───────────────────────────────────────── */
+    .img-thumb {
+      max-height:    160px;
+      border-radius: 7px;
+      object-fit:    contain;
+      border:        1px solid var(--border);
+    }
+
+    /* ── Mono numbers ────────────────────────────────────────── */
+    .mono, .font-mono { font-family: var(--mono); }
+
+    .img-preview {
+      max-height:    140px;
+      max-width:     100%;
+      border-radius: 6px;
+      object-fit:    contain;
+      display:       block;
+    }
+
+    /* ── Point-list builder ──────────────────────────────────── */
+    .point-list { display: flex; flex-direction: column; }
+    .point-row  {
+      background:    var(--bg);
+      border:        1px solid var(--border);
+      border-radius: 7px;
+      padding:       6px 8px;
+    }
+    .point-row:hover { border-color: var(--accent); }
+    .point-num  {
+      min-width: 24px; height: 24px; border-radius: 50%;
+      background:   var(--navy); color: #fff;
+      font-family:  var(--mono); font-size: .7rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ── PDF error log ───────────────────────────────────────── */
+    .pdf-error-log {
+      background:    #0d1117;
+      color:         #7e95b0;
+      font-family:   var(--mono);
+      font-size:     .75rem;
+      max-height:    420px;
+      overflow-y:    auto;
+      white-space:   pre-wrap;
+      word-break:    break-all;
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+
+    /* ── Utilities ───────────────────────────────────────────── */
+    .text-muted     { color: var(--text-muted) !important; }
+    .page-title     { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
+    .two-panel      { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+    @media (max-width: 767px) {
+      .two-panel   { grid-template-columns: 1fr; }
+      .panel-left  { border-right: none !important; border-bottom: 2px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 1.5rem; }
+    }
+    .panel-left  { border-right: 2px solid var(--border); padding-right: 2rem; }
+    .panel-right { padding-left: 2rem; }
+
+    /* ── Dark mode: page background subtle radial glow ─────── */
+    [data-theme="dark"] body {
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -15%, rgba(94,158,247,.09) 0%, transparent 65%),
+        radial-gradient(ellipse 40% 30% at 80% 80%, rgba(52,211,153,.04) 0%, transparent 60%);
+      background-attachment: fixed;
+    }
+    /* Dark mode: form focus glow */
+    [data-theme="dark"] .form-control:focus,
+    [data-theme="dark"] .form-select:focus {
+      box-shadow: 0 0 0 3px rgba(94,158,247,.22), 0 0 12px rgba(94,158,247,.06);
+    }
+
+    /* ── App footer ──────────────────────────────────────────── */
+    .app-footer {
+      flex-shrink: 0;
+      border-top:  1px solid var(--border);
+      background:  var(--navbar-bg);
+      padding:     .65rem 1.5rem;
+    }
+    .app-footer-inner {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      justify-content: center;
+    }
+    .app-footer-brand {
+      font-size: .75rem;
+      font-weight: 700;
+      color: rgba(255,255,255,.55);
+      letter-spacing: .04em;
+      display: flex;
+      align-items: center;
+      gap: .3rem;
+    }
+    .app-footer-brand i { color: var(--accent); font-size: .8rem; }
+    .app-footer-sep { color: rgba(255,255,255,.2); font-size: .7rem; }
+    .app-footer-copy {
+      font-size: .73rem;
+      font-weight: 500;
+      color: rgba(255,255,255,.38);
+      letter-spacing: .03em;
+      font-style: italic;
+    }
+    [data-theme="light"] .app-footer-brand { color: rgba(255,255,255,.65); }
+    [data-theme="light"] .app-footer-copy  { color: rgba(255,255,255,.45); }
+  </style>
+  {% block head %}{% endblock %}
+
+  {# Apply saved theme before first paint to avoid flash #}
+  <script>
+    (function() {
+      var t = localStorage.getItem('scripTex-theme') || 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+
+<nav class="app-navbar">
+  <div class="inner">
+    <a href="{{ url_for('journals.index') }}" class="brand">
+      <div class="icon-wrap"><i class="bi bi-journal-bookmark-fill"></i></div>
+      Scriptex
+    </a>
+    {% block breadcrumb %}{% endblock %}
+
+    {# ── User menu ── #}
+    {% if current_user is defined and current_user.is_authenticated %}
+    <div class="nav-user-menu" id="navUserMenu">
+      <div class="d-none d-md-flex flex-column justify-content-center text-end me-2" style="line-height:1.2;">
+        <span style="color:#adb5bd;font-size:0.7rem;">K. B. Institute of</span>
+        <span style="color:#adb5bd;font-size:0.7rem;">Pharmaceutical Education &amp; Research</span>
+      </div>
+      <button class="nav-user-btn" onclick="toggleUserMenu()" type="button" aria-haspopup="true">
+        <div class="nav-avatar">{{ current_user.username[0].upper() }}</div>
+        <span>{{ current_user.username }}</span>
+        <i class="bi bi-chevron-down" style="font-size:.65rem;opacity:.7;"></i>
+      </button>
+      <div class="nav-dropdown" id="navDropdown">
+        <div class="nav-dd-header">
+          <div class="nav-dd-username">{{ current_user.username }}</div>
+          <div class="nav-dd-label">Signed in</div>
+        </div>
+        <a href="{{ url_for('journals.index') }}" class="nav-dd-item">
+          <i class="bi bi-journals"></i> My Journals
+        </a>
+        {% if current_user.is_admin %}
+        <div class="nav-dd-divider"></div>
+        <a href="{{ url_for('admin.templates') }}" class="nav-dd-item">
+          <i class="bi bi-shield-lock-fill"></i> Admin Panel
+        </a>
+        {% endif %}
+        <div class="nav-dd-divider"></div>
+        {# C-03: Logout must be POST to prevent logout-CSRF (e.g. <img src="/logout">). #}
+        <form method="POST" action="{{ url_for('auth.logout') }}" id="logoutForm" style="margin:0;padding:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="nav-dd-item danger" style="width:100%;background:none;border:none;text-align:left;cursor:pointer;">
+            <i class="bi bi-box-arrow-right"></i> Sign Out
+          </button>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div class="ms-auto d-flex gap-2">
+      <a href="{{ url_for('auth.login') }}" class="nav-user-btn">
+        <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+      </a>
+    </div>
+    {% endif %}
+
+    {# ── Theme toggle (extreme right) ── #}
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme" aria-label="Toggle theme">
+      <span class="tog-pip tog-sun"  aria-hidden="true"><i class="bi bi-sun-fill"></i></span>
+      <span class="tog-pip tog-moon" aria-hidden="true"><i class="bi bi-moon-stars-fill"></i></span>
+    </button>
+  </div>
+</nav>
+
+<div class="flash-stack">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+    <div class="alert alert-{{ cat }} alert-dismissible fade show d-flex align-items-center gap-2 mb-2">
+      <i class="bi bi-{{ 'check-circle-fill' if cat == 'success' else 'exclamation-triangle-fill' }}"></i>
+      <span>{{ msg }}</span>
+      <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<div class="page-wrap">
+  {% block content %}{% endblock %}
+</div>
+
+<footer class="app-footer">
+  <div class="app-footer-inner">
+    <span class="app-footer-brand">
+      <i class="bi bi-journal-bookmark-fill"></i>
+      ScripTex
+    </span>
+    <span class="app-footer-sep">&bull;</span>
+    <span class="app-footer-copy" style="font-size:0.75em; font-style:normal;">
+      Hitesh Dodiya &nbsp;&copy;&nbsp;2026
+    </span>
+  </div>
+</footer>
+
+<!-- Shared confirm-delete modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-modal="true" role="dialog">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content" style="border-radius:var(--radius);border:1px solid var(--border);">
+      <div class="modal-header border-0 pb-1">
+        <h6 class="modal-title d-flex align-items-center gap-2">
+          <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+          Confirm Delete
+        </h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body pt-0 pb-2" id="confirm-msg" style="font-size:.875rem">
+        Are you sure?
+      </div>
+      <div class="modal-footer border-0 pt-1">
+        <button class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <a id="confirm-href" href="#" class="btn btn-sm btn-danger">Delete</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script>
+/* ── Confirm-delete modal ── */
+var _confirmModal = new bootstrap.Modal(document.getElementById('confirmModal'));
+function confirmDelete(url, msg) {
+  document.getElementById('confirm-msg').innerHTML = msg;
+  document.getElementById('confirm-href').href = url;
+  _confirmModal.show();
+}
+
+/* ── User dropdown ── */
+function toggleUserMenu() {
+  document.getElementById('navDropdown').classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  var menu = document.getElementById('navUserMenu');
+  if (menu && !menu.contains(e.target)) {
+    var dd = document.getElementById('navDropdown');
+    if (dd) dd.classList.remove('open');
+  }
+});
+
+/* ── Theme toggle ── */
+(function() {
+  var STORAGE_KEY = 'scripTex-theme';
+  var html        = document.documentElement;
+  var btn         = document.getElementById('themeToggle');
+
+  function applyTheme(t) {
+    html.setAttribute('data-theme', t);
+    localStorage.setItem(STORAGE_KEY, t);
+  }
+
+  if (btn) {
+    btn.addEventListener('click', function() {
+      var current = html.getAttribute('data-theme') || 'light';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+  }
+})();
+</script>
+<script>
+/* ── CSRF: auto-inject hidden field into all POST forms ── */
+(function () {
+  var meta = document.querySelector('meta[name="csrf-token"]');
+  if (!meta) return;
+  var token = meta.getAttribute('content');
+  document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(function (form) {
+    if (!form.querySelector('input[name="csrf_token"]')) {
+      var inp = document.createElement('input');
+      inp.type  = 'hidden';
+      inp.name  = 'csrf_token';
+      inp.value = token;
+      form.appendChild(inp);
+    }
+  });
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

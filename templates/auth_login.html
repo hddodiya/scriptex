@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Scriptex</title>
+  <link href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <style>
+    :root {
+      --navy:       #0f1f3d;
+      --navy-mid:   #1a3060;
+      --accent:     #3b82f6;
+      --teal:       #0d9488;
+      --bg:         #f0f3f9;
+      --surface:    #ffffff;
+      --border:     #e2e8f0;
+      --text:       #0f172a;
+      --muted:      #64748b;
+      --font:       'Figtree', system-ui, sans-serif;
+      --mono:       'JetBrains Mono', monospace;
+      --radius:     14px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(ellipse at 20% 10%, rgba(59,130,246,.18) 0%, transparent 55%),
+        radial-gradient(ellipse at 80% 90%, rgba(13,148,136,.14) 0%, transparent 55%),
+        linear-gradient(160deg, #e8edf8 0%, #f0f3f9 40%, #eaf6f5 100%);
+    }
+
+    /* Floating soft blobs */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: .55;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .blob-1 { width: 420px; height: 420px; background: #bfdbfe; top: -120px; left: -100px; }
+    .blob-2 { width: 360px; height: 360px; background: #99f6e4; bottom: -80px; right: -80px; }
+    .blob-3 { width: 280px; height: 280px; background: #ddd6fe; top: 40%; left: 60%; }
+
+    /* Card */
+    .auth-wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 420px;
+      padding: 1rem;
+    }
+    .auth-card {
+      background: rgba(255,255,255,.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,.6);
+      border-radius: 22px;
+      box-shadow: 0 8px 40px rgba(15,31,61,.12), 0 2px 8px rgba(15,31,61,.06);
+      padding: 2.4rem 2.2rem 2rem;
+    }
+
+    /* Brand mark */
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: .7rem;
+      margin-bottom: 1.8rem;
+    }
+    .brand-icon {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--navy) 0%, #2d4e8f 100%);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(15,31,61,.25);
+      flex-shrink: 0;
+    }
+    .brand-icon i { color: #fff; font-size: 1.2rem; }
+    .brand-name {
+      font-size: 1.15rem; font-weight: 800;
+      color: var(--navy); letter-spacing: -.02em;
+    }
+    .brand-sub {
+      font-size: .72rem; color: var(--muted); font-weight: 500;
+    }
+
+    /* Heading */
+    .auth-heading {
+      font-size: 1.55rem; font-weight: 800;
+      color: var(--navy); letter-spacing: -.03em;
+      margin-bottom: .3rem;
+    }
+    .auth-sub {
+      font-size: .84rem; color: var(--muted);
+      margin-bottom: 1.6rem;
+    }
+
+    /* Form controls */
+    .form-label {
+      font-size: .75rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .07em;
+      color: var(--muted); margin-bottom: .3rem;
+    }
+    .input-wrap { position: relative; }
+    .input-icon {
+      position: absolute; left: .9rem; top: 50%;
+      transform: translateY(-50%);
+      color: #94a3b8; font-size: 1rem; pointer-events: none;
+    }
+    .form-control {
+      font-family: var(--font);
+      background: rgba(241,245,249,.7);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: .65rem .9rem .65rem 2.6rem;
+      font-size: .9rem; color: var(--text);
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    .form-control:focus {
+      background: #fff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59,130,246,.15);
+      outline: none;
+    }
+
+    /* Password eye toggle */
+    .eye-btn {
+      position: absolute; right: .8rem; top: 50%;
+      transform: translateY(-50%);
+      background: none; border: none; padding: 4px;
+      color: #94a3b8; cursor: pointer; font-size: .95rem;
+      line-height: 1;
+    }
+    .eye-btn:hover { color: var(--accent); }
+
+    /* Remember me */
+    .form-check-input { cursor: pointer; }
+    .form-check-label { font-size: .82rem; color: var(--muted); cursor: pointer; }
+
+    /* Submit button */
+    .btn-signin {
+      width: 100%;
+      background: linear-gradient(135deg, var(--navy) 0%, #2d4e8f 100%);
+      color: #fff; border: none;
+      border-radius: 10px;
+      padding: .72rem;
+      font-family: var(--font); font-size: .95rem; font-weight: 700;
+      letter-spacing: .01em;
+      box-shadow: 0 4px 14px rgba(15,31,61,.22);
+      transition: transform .15s, box-shadow .15s;
+      cursor: pointer;
+      margin-top: .3rem;
+    }
+    .btn-signin:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(15,31,61,.28);
+    }
+    .btn-signin:active { transform: translateY(0); }
+
+    /* Divider */
+    .auth-divider {
+      display: flex; align-items: center; gap: .8rem;
+      margin: 1.4rem 0 1.2rem;
+    }
+    .auth-divider::before,
+    .auth-divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+    .auth-divider span { font-size: .74rem; color: #94a3b8; white-space: nowrap; }
+
+    /* Register link */
+    .auth-switch {
+      text-align: center;
+      font-size: .84rem; color: var(--muted);
+    }
+    .auth-switch a {
+      color: var(--accent); font-weight: 700; text-decoration: none;
+    }
+    .auth-switch a:hover { text-decoration: underline; }
+
+    /* Flash messages */
+    .flash-list { margin-bottom: 1rem; }
+    .flash-item {
+      display: flex; align-items: flex-start; gap: .5rem;
+      padding: .55rem .85rem;
+      border-radius: 9px; font-size: .82rem; font-weight: 500;
+      margin-bottom: .4rem;
+    }
+    .flash-success { background: #d1fae5; color: #065f46; }
+    .flash-danger  { background: #fee2e2; color: #991b1b; }
+    .flash-warning { background: #fef3c7; color: #92400e; }
+
+    /* Mobile */
+    @media (max-width: 480px) {
+      .auth-card { padding: 1.8rem 1.3rem 1.5rem; border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="auth-wrap">
+    <div class="auth-card">
+
+      {# Brand #}
+      <div class="brand-mark">
+        <div class="brand-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+        <div>
+          <div class="brand-name">Scriptex</div>
+          <div class="brand-sub">Pharmacy Practical Records</div>
+        </div>
+      </div>
+
+      {# Flash messages #}
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-list">
+        {% for cat, msg in messages %}
+        <div class="flash-item flash-{{ cat }}">
+          <i class="bi bi-{{ 'check-circle-fill' if cat == 'success' else 'exclamation-triangle-fill' }} flex-shrink-0 mt-1"></i>
+          <span>{{ msg }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      <h1 class="auth-heading">Welcome back</h1>
+      <p class="auth-sub">Sign in to your account to continue</p>
+
+      <form method="POST" action="/login" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {# Username #}
+        <div class="mb-3">
+          <label class="form-label" for="username">Username</label>
+          <div class="input-wrap">
+            <i class="bi bi-person input-icon"></i>
+            <input type="text" class="form-control" id="username" name="username"
+                   autocomplete="username" placeholder="your username"
+                   value="{{ request.form.get('username', '') }}" required autofocus>
+          </div>
+        </div>
+
+        {# Password #}
+        <div class="mb-3">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-wrap">
+            <i class="bi bi-lock input-icon"></i>
+            <input type="password" class="form-control" id="password" name="password"
+                   autocomplete="current-password" placeholder="••••••••" required>
+            <button type="button" class="eye-btn" id="eyeBtn"
+                    onclick="toggleEye()">
+              <i class="bi bi-eye" id="eyeIcon"></i>
+            </button>
+          </div>
+        </div>
+
+        {# Remember + forgot #}
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="remember" name="remember">
+            <label class="form-check-label" for="remember">Remember me</label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-signin">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+        </button>
+      </form>
+
+      <div class="auth-divider"><span>New to Scriptex?</span></div>
+
+      <div class="auth-switch">
+        Don't have an account?
+        <a href="{{ url_for('auth.register') }}">Create one free</a>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    function toggleEye() {
+      const inp  = document.getElementById('password');
+      const icon = document.getElementById('eyeIcon');
+      const show = inp.type === 'password';
+      inp.type   = show ? 'text' : 'password';
+      icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — Scriptex</title>
+  <link href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <style>
+    :root {
+      --navy:   #0f1f3d;
+      --accent: #3b82f6;
+      --teal:   #0d9488;
+      --bg:     #f0f3f9;
+      --border: #e2e8f0;
+      --text:   #0f172a;
+      --muted:  #64748b;
+      --font:   'Figtree', system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background:
+        radial-gradient(ellipse at 80% 10%, rgba(13,148,136,.16) 0%, transparent 55%),
+        radial-gradient(ellipse at 20% 90%, rgba(59,130,246,.14) 0%, transparent 55%),
+        linear-gradient(160deg, #eaf6f5 0%, #f0f3f9 40%, #e8edf8 100%);
+    }
+    .blob { position: fixed; border-radius: 50%; filter: blur(80px); opacity: .5; pointer-events: none; z-index: 0; }
+    .blob-1 { width: 400px; height: 400px; background: #99f6e4; top: -100px; right: -80px; }
+    .blob-2 { width: 350px; height: 350px; background: #bfdbfe; bottom: -80px; left: -80px; }
+    .blob-3 { width: 260px; height: 260px; background: #fde68a; top: 35%; right: 55%; }
+    .auth-wrap  { position: relative; z-index: 1; width: 100%; max-width: 440px; padding: 1rem; }
+    .auth-card  {
+      background: rgba(255,255,255,.84);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255,255,255,.65); border-radius: 22px;
+      box-shadow: 0 8px 40px rgba(15,31,61,.12), 0 2px 8px rgba(15,31,61,.06);
+      padding: 2.4rem 2.2rem 2rem;
+    }
+    .brand-mark { display: flex; align-items: center; gap: .7rem; margin-bottom: 1.8rem; }
+    .brand-icon {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--teal) 0%, #0f766e 100%);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(13,148,136,.3); flex-shrink: 0;
+    }
+    .brand-icon i { color: #fff; font-size: 1.2rem; }
+    .brand-name { font-size: 1.15rem; font-weight: 800; color: var(--navy); letter-spacing: -.02em; }
+    .brand-sub  { font-size: .72rem; color: var(--muted); font-weight: 500; }
+    .auth-heading { font-size: 1.55rem; font-weight: 800; color: var(--navy); letter-spacing: -.03em; margin-bottom: .3rem; }
+    .auth-sub { font-size: .84rem; color: var(--muted); margin-bottom: 1.6rem; }
+    .form-label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: .3rem; }
+    .input-wrap { position: relative; }
+    .input-icon { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 1rem; pointer-events: none; }
+    .form-control {
+      font-family: var(--font);
+      background: rgba(241,245,249,.7); border: 1.5px solid var(--border);
+      border-radius: 10px; padding: .65rem .9rem .65rem 2.6rem;
+      font-size: .9rem; color: var(--text);
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    .form-control:focus { background: #fff; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(13,148,136,.15); outline: none; }
+    .eye-btn { position: absolute; right: .8rem; top: 50%; transform: translateY(-50%); background: none; border: none; padding: 4px; color: #94a3b8; cursor: pointer; font-size: .95rem; line-height: 1; }
+    .eye-btn:hover { color: var(--teal); }
+    .pw-strength { margin-top: 5px; height: 4px; border-radius: 2px; background: #e2e8f0; overflow: hidden; }
+    .pw-bar { height: 100%; width: 0; transition: width .3s, background .3s; border-radius: 2px; }
+    .pw-hint { font-size: .71rem; color: var(--muted); margin-top: 3px; }
+    .req-list { margin-top: 6px; }
+    .req-item { font-size: .74rem; color: #94a3b8; display: flex; align-items: center; gap: 4px; transition: color .2s; }
+    .req-item.met { color: #059669; }
+    .req-item i { font-size: .72rem; }
+    .btn-register {
+      width: 100%;
+      background: linear-gradient(135deg, var(--teal) 0%, #0f766e 100%);
+      color: #fff; border: none; border-radius: 10px;
+      padding: .72rem; font-family: var(--font);
+      font-size: .95rem; font-weight: 700;
+      box-shadow: 0 4px 14px rgba(13,148,136,.25);
+      transition: transform .15s, box-shadow .15s;
+      cursor: pointer; margin-top: .3rem;
+    }
+    .btn-register:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(13,148,136,.32); }
+    .btn-register:active { transform: translateY(0); }
+    .auth-divider { display: flex; align-items: center; gap: .8rem; margin: 1.4rem 0 1.2rem; }
+    .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .auth-divider span { font-size: .74rem; color: #94a3b8; white-space: nowrap; }
+    .auth-switch { text-align: center; font-size: .84rem; color: var(--muted); }
+    .auth-switch a { color: var(--accent); font-weight: 700; text-decoration: none; }
+    .auth-switch a:hover { text-decoration: underline; }
+    .flash-list { margin-bottom: 1rem; }
+    .flash-item { display: flex; align-items: flex-start; gap: .5rem; padding: .55rem .85rem; border-radius: 9px; font-size: .82rem; font-weight: 500; margin-bottom: .4rem; }
+    .flash-success { background: #d1fae5; color: #065f46; }
+    .flash-danger  { background: #fee2e2; color: #991b1b; }
+    .flash-warning { background: #fef3c7; color: #92400e; }
+    @media (max-width: 480px) { .auth-card { padding: 1.8rem 1.3rem 1.5rem; border-radius: 18px; } }
+  </style>
+</head>
+<body>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="auth-wrap">
+    <div class="auth-card">
+
+      <div class="brand-mark">
+        <div class="brand-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+        <div>
+          <div class="brand-name">Scriptex</div>
+          <div class="brand-sub">Pharmacy Practical Records</div>
+        </div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-list">
+        {% for cat, msg in messages %}
+        <div class="flash-item flash-{{ cat }}">
+          <i class="bi bi-{{ 'check-circle-fill' if cat == 'success' else 'exclamation-triangle-fill' }} flex-shrink-0 mt-1"></i>
+          <span>{{ msg }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      <h1 class="auth-heading">Create account</h1>
+      <p class="auth-sub">Set up your free Scriptex account</p>
+
+      <form method="POST" action="/register" novalidate id="regForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        {# Username #}
+        <div class="mb-3">
+          <label class="form-label" for="username">Username</label>
+          <div class="input-wrap">
+            <i class="bi bi-at input-icon"></i>
+            <input type="text" class="form-control" id="username" name="username"
+                   autocomplete="username" placeholder="choose a username"
+                   value="{{ request.form.get('username', '') }}"
+                   minlength="3" required autofocus oninput="checkUser(this)">
+          </div>
+          <div class="req-list">
+            <div class="req-item" id="uLen">
+              <i class="bi bi-circle"></i> At least 3 characters
+            </div>
+          </div>
+        </div>
+
+        {# Email #}
+        <div class="mb-3">
+          <label class="form-label" for="email">College Email Address</label>
+          <div class="input-wrap">
+            <i class="bi bi-envelope input-icon"></i>
+            <input type="email" class="form-control" id="email" name="email"
+                   autocomplete="email" placeholder="you@kbiper.ac.in"
+                   value="{{ request.form.get('email', '') }}"
+                   required oninput="checkEmail(this)">
+          </div>
+          <div class="req-list">
+            <div class="req-item" id="emailDomain">
+              <i class="bi bi-circle"></i> Must be a <b>@kbiper.ac.in</b> email
+            </div>
+            <div class="req-item text-danger d-none" id="emailError">
+              <i class="bi bi-exclamation-triangle-fill"></i> Only @kbiper.ac.in emails are allowed
+            </div>
+          </div>
+        </div>
+
+        {# Password #}
+        <div class="mb-3">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-wrap">
+            <i class="bi bi-lock input-icon"></i>
+            <input type="password" class="form-control" id="password" name="password"
+                   autocomplete="new-password" placeholder="••••••••"
+                   minlength="6" required oninput="checkPw(this)">
+            <button type="button" class="eye-btn" onclick="toggleEye('password','eye1')">
+              <i class="bi bi-eye" id="eye1"></i>
+            </button>
+          </div>
+          <div class="pw-strength"><div class="pw-bar" id="pwBar"></div></div>
+          <div class="req-list">
+            <div class="req-item" id="pwLen">
+              <i class="bi bi-circle"></i> At least 6 characters
+            </div>
+          </div>
+        </div>
+
+        {# Confirm password #}
+        <div class="mb-3">
+          <label class="form-label" for="confirm">Confirm Password</label>
+          <div class="input-wrap">
+            <i class="bi bi-lock-fill input-icon"></i>
+            <input type="password" class="form-control" id="confirm" name="confirm"
+                   autocomplete="new-password" placeholder="••••••••"
+                   required oninput="checkMatch()">
+            <button type="button" class="eye-btn" onclick="toggleEye('confirm','eye2')">
+              <i class="bi bi-eye" id="eye2"></i>
+            </button>
+          </div>
+          <div class="req-list">
+            <div class="req-item" id="pwMatch">
+              <i class="bi bi-circle"></i> Passwords match
+            </div>
+          </div>
+        </div>
+
+        {# Teacher Code (optional) #}
+        <div class="mb-4">
+          <label class="form-label" for="teacher_code">Teacher Registration Code
+            <span class="text-muted fw-normal" style="font-size:.72rem">(optional)</span>
+          </label>
+          <div class="input-wrap">
+            <i class="bi bi-shield-lock input-icon"></i>
+            <input type="password" class="form-control" id="teacher_code" name="teacher_code"
+                   autocomplete="off" placeholder="Leave blank if you are a student">
+          </div>
+          <div class="pw-hint">Provided by your institution. Without it you register as a student.</div>
+        </div>
+
+        <button type="submit" class="btn-register" id="regBtn">
+          <i class="bi bi-person-plus me-2"></i>Create Account
+        </button>
+      </form>
+
+      <div class="auth-divider"><span>Already registered?</span></div>
+      <div class="auth-switch">
+        Already have an account?
+        <a href="{{ url_for('auth.login') }}">Sign in here</a>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    function checkEmail(inp) {
+      const v = inp.value.trim().toLowerCase();
+      const ok = v.endsWith('@kbiper.ac.in');
+      setReq('emailDomain', ok);
+      document.getElementById('emailError').classList.toggle('d-none', ok || v === '');
+      document.getElementById('regBtn').disabled = !ok;
+    }
+    function toggleEye(inputId, iconId) {
+      const inp  = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      const show = inp.type === 'password';
+      inp.type       = show ? 'text' : 'password';
+      icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+    }
+
+    function setReq(id, met) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle('met', met);
+      el.querySelector('i').className = met ? 'bi bi-check-circle-fill' : 'bi bi-circle';
+    }
+
+    function checkUser(inp) { setReq('uLen', inp.value.length >= 3); }
+    // Initial check on page load (in case browser autofills)
+    document.addEventListener('DOMContentLoaded', function() {
+      checkEmail(document.getElementById('email'));
+    });
+
+    function checkPw(inp) {
+      const v = inp.value;
+      setReq('pwLen', v.length >= 6);
+      let score = 0;
+      if (v.length >= 6)  score++;
+      if (v.length >= 10) score++;
+      if (/[A-Z]/.test(v)) score++;
+      if (/[0-9]/.test(v)) score++;
+      if (/[^A-Za-z0-9]/.test(v)) score++;
+      const bar = document.getElementById('pwBar');
+      bar.style.width      = (score * 20) + '%';
+      bar.style.background = ['#ef4444','#f97316','#eab308','#22c55e','#16a34a'][Math.max(0, score - 1)] || '#ef4444';
+      checkMatch();
+    }
+
+    function checkMatch() {
+      const p = document.getElementById('password').value;
+      const c = document.getElementById('confirm').value;
+      setReq('pwMatch', c.length > 0 && p === c);
+    }
+  </script>
+</body>
+</html>

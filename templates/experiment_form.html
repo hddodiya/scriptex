@@ -1,0 +1,1934 @@
+﻿{% extends "base.html" %}
+
+{% block title %}
+  {% if exp %}Edit Experiment{% else %}New Experiment{% endif %} — {{ journal.title }}
+{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='easymde.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/font-awesome/css/font-awesome.min.css') }}">
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<style>
+/* â”€â”€ Two-column sticky layout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.exp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  align-items: start;
+}
+.exp-col { min-width: 0; }
+.exp-col-left  { border-right: 2px solid var(--border); padding-right: 1.2rem; }
+.exp-col-right { padding-left: 1.2rem; }
+
+.col-badge {
+  position: sticky; top: 56px; z-index: 10;
+  background: var(--bg); padding: .45rem 0 .55rem;
+  border-bottom: 2px solid var(--border); margin-bottom: .9rem;
+  display: flex; align-items: center; gap: .5rem;
+}
+.page-label {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: .68rem; font-weight: 800; letter-spacing: .1em;
+  text-transform: uppercase; padding: 3px 9px; border-radius: 5px;
+}
+.lbl-left   { background: var(--teal); color: #fff; }
+.lbl-right  { background: var(--navy); color: #fff; }
+.lbl-right2 { background: #7c3aed;     color: #fff; }
+
+/* Section cards */
+.sec-card {
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: .9rem;
+}
+.sec-card-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: .48rem .85rem;
+  background: var(--surface-2, #f8fafc);
+  border-bottom: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  flex-wrap: wrap;
+}
+.sec-card.sec-off .sec-card-head { border-bottom: none; border-radius: calc(var(--radius) - 1px); }
+.sec-card-body { padding: .75rem .85rem; }
+.sec-card.sec-off .sec-card-body { display: none; }
+
+/* LaTeX badge */
+.latex-toggle-wrap { margin-left: auto; display: flex; align-items: center; gap: 5px; }
+.latex-badge {
+  font-size: .62rem; font-weight: 800; letter-spacing: .06em;
+  padding: 2px 7px; border-radius: 20px; border: 1.5px solid;
+  cursor: pointer; user-select: none; transition: all .12s; white-space: nowrap;
+}
+.latex-badge.off { background: var(--surface); color: #94a3b8; border-color: #cbd5e1; }
+.latex-badge.on  { background: #fef3c7; color: #92400e; border-color: #fbbf24; }
+
+/* Graph toggle badge */
+.graph-badge {
+  font-size: .62rem; font-weight: 800; letter-spacing: .06em;
+  padding: 2px 7px; border-radius: 20px; border: 1.5px solid;
+  cursor: pointer; user-select: none; transition: all .12s; white-space: nowrap;
+}
+.graph-badge.off { background: var(--surface); color: #94a3b8; border-color: #cbd5e1; }
+.graph-badge.on  { background: #d1fae5; color: #065f46; border-color: #34d399; }
+[data-theme="dark"] .graph-badge.off { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); }
+[data-theme="dark"] .graph-badge.on  { background: rgba(52,211,153,.13); color: #6ee7b7; border-color: rgba(52,211,153,.3); }
+
+/* Graph config panel */
+.graph-cfg-panel {
+  background: #f0fdf4; border: 1.5px solid #bbf7d0;
+  border-radius: 0 0 6px 6px; padding: .65rem .85rem .55rem; border-top: none;
+}
+[data-theme="dark"] .graph-cfg-panel { background: #0d1f18; border-color: #14532d; }
+.graph-cfg-panel select { font-size:.78rem; }
+.graph-cfg-panel canvas { max-height:280px; margin-top:.6rem; }
+
+/* Graph axis label inputs */
+.gax-row { display:flex; align-items:center; gap:5px; margin-bottom:.45rem; flex-wrap:wrap; }
+.gax-label { font-size:.65rem; font-weight:800; color:#059669; white-space:nowrap; text-transform:uppercase; letter-spacing:.08em; }
+.gax-input {
+  font-size:.76rem; border:1.5px solid #bbf7d0; border-radius:6px;
+  padding:2px 8px; background:var(--surface); color:var(--text);
+  min-width:80px; flex:1; max-width:190px; outline:none;
+  transition:border-color .12s; font-family:var(--font);
+}
+.gax-input:focus { border-color:#0d9488; box-shadow:0 0 0 2px rgba(13,148,136,.12); }
+[data-theme="dark"] .gax-input { background:var(--surface-2); border-color:#1a4a3a; color:var(--text); }
+[data-theme="dark"] .gax-input:focus { border-color:#0d9488; }
+
+/* Regression fit pill toggles */
+.reg-pill { cursor: pointer; margin: 0; display: inline-flex; }
+.reg-pill input { display: none; }
+.reg-pill span {
+  display: inline-block; padding: 2px 9px; border-radius: 20px;
+  border: 1.5px solid #bbf7d0; font-size: .72rem; font-weight: 700;
+  background: var(--surface); color: #94a3b8;
+  transition: all .14s; font-family: var(--mono); letter-spacing: .02em;
+}
+.reg-pill input:checked + span {
+  background: #d1fae5; border-color: #10b981; color: #065f46;
+  box-shadow: 0 0 0 2px rgba(16,185,129,.15);
+}
+[data-theme="dark"] .reg-pill span { background: var(--surface-2); border-color: var(--border); color: var(--text-muted); }
+[data-theme="dark"] .reg-pill input:checked + span { background: rgba(16,185,129,.15); border-color: #10b981; color: #6ee7b7; box-shadow: 0 0 0 2px rgba(16,185,129,.08); }
+
+/* Symbol toolbar */
+.sym-panel {
+  background: #f0f4ff; border: 1.5px solid #c7d2fe;
+  border-radius: var(--radius); padding: .6rem .7rem .5rem; margin-bottom: .9rem;
+}
+[data-theme="dark"] .sym-panel { background: #1a1f35; border-color: #2d3a6b; }
+.sym-panel-title {
+  font-size: .72rem; font-weight: 800; color: var(--navy);
+  margin-bottom: .45rem; display: flex; align-items: center; gap: 6px;
+}
+.sym-row { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 4px; }
+.sym-row-label {
+  font-size: .62rem; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: #94a3b8;
+  display: flex; align-items: center; padding: 0 4px 0 2px; min-width: 36px;
+}
+.sb {
+  font-size: .76rem; padding: 2px 6px; border: 1px solid #c7d2fe; border-radius: 4px;
+  background: var(--surface); color: var(--navy); cursor: pointer;
+  transition: background .1s; line-height: 1.55; font-family: var(--font); white-space: nowrap;
+}
+.sb:hover { background: #dbeafe; border-color: var(--accent); }
+.sb.sb-wide { padding: 2px 9px; }
+.sym-hint { font-size: .66rem; color: #64748b; margin-top: 4px; line-height: 1.4; }
+
+/* Line counter */
+.lc { display:flex;align-items:center;border:1.5px solid var(--border);border-radius:7px;overflow:hidden;width:fit-content; }
+.lc button { background:var(--surface-2,#f1f5f9);border:none;width:28px;height:28px;font-size:.95rem;font-weight:700;color:var(--navy);cursor:pointer; }
+.lc button:hover { background:var(--border); }
+.lc input { border:none;border-left:1.5px solid var(--border);border-right:1.5px solid var(--border);width:44px;height:28px;text-align:center;font-family:var(--mono);font-size:.84rem;font-weight:600;color:var(--navy);background:var(--surface); }
+.lc input:focus { outline:2px solid var(--accent); }
+
+/* Pages selector */
+.pg-sel { display:flex;gap:5px;flex-wrap:wrap; }
+.pg-sel input[type=radio] { display:none; }
+.pg-sel label { cursor:pointer;padding:3px 11px;border-radius:20px;border:1.5px solid var(--border);font-size:.77rem;font-weight:600;color:var(--text-muted);transition:all .12s; }
+.pg-sel input[type=radio]:checked+label { background:var(--navy);color:#fff;border-color:var(--navy); }
+.pg-sel label:hover { border-color:var(--accent); }
+
+/* Result/Conclusion strip */
+.rc-strip { background:#f5f3ff;border:1.5px solid #c4b5fd;border-radius:var(--radius);padding:.75rem;margin-bottom:.75rem; }
+[data-theme="dark"] .rc-strip { background:#1e1535;border-color:#4c3580; }
+.rc-label { font-size:.76rem;font-weight:700;color:#5b21b6;margin-bottom:.4rem;display:flex;align-items:center;gap:5px; }
+[data-theme="dark"] .rc-label { color:#a78bfa; }
+.rc-row   { display:flex;align-items:center;gap:.5rem;flex-wrap:wrap; }
+.lp { border-top:1px solid #b4c4dc;margin-top:7px;height:0; }
+.sp { border:1px dashed #b4c4dc;border-radius:5px;padding:4px 7px;background:#f8faff;min-height:24px;flex:1; }
+[data-theme="dark"] .sp { background:#1a1f35;border-color:#2d3a6b; }
+.spb { display:inline-flex;align-items:center;gap:3px;background:#dbeafe;color:#1d4ed8;border-radius:5px;padding:1px 7px;font-size:.67rem;font-weight:700; }
+
+/* Image thumbnails */
+.img-thumb-sm {
+  max-height:70px; border-radius:6px;
+  object-fit:cover; border:1px solid var(--border);
+}
+
+.exp-actions { display:flex;gap:.5rem;margin-top:1rem;flex-wrap:wrap; }
+
+/* Fullscreen must remain above sticky badges */
+[data-theme="dark"] .EasyMDEContainer .editor-toolbar i.separator { border-left-color: #555; }
+/* EasyMDE fullscreen must sit above our sticky badges (z-index 10) */
+.EasyMDEContainer.fullscreen { z-index: 9999 !important; }
+.editor-toolbar.fullscreen,
+.CodeMirror-fullscreen { z-index: 9999 !important; }
+
+/* â”€â”€ Compact EasyMDE toolbar: height = two lines of text â”€â”€ */
+.editor-toolbar:not(.fullscreen) {
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  padding: 3px 4px !important;
+  height: 40px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+}
+.editor-toolbar button,
+.editor-toolbar .easymde-dropdown {
+  height: 24px !important;
+  min-width: 24px !important;
+  line-height: 24px !important;
+  padding: 0 3px !important;
+  margin: 0 1px !important;
+  flex-shrink: 0 !important;
+}
+.editor-toolbar button i,
+.editor-toolbar button::after {
+  font-size: 13px !important;
+}
+.editor-toolbar i.separator {
+  height: 16px !important;
+  margin: 0 3px !important;
+  border-left-width: 1px !important;
+  flex-shrink: 0 !important;
+}
+
+/* Data Tables header - themed teal */
+.dt-sec-head { background: #f0fdf4; }
+/* Result card - themed violet (same as Conclusion) */
+.result-sec-card { border-color: #c4b5fd !important; }
+.result-sec-head { background: #f5f3ff; }
+.result-sec-body { background: #faf8ff; }
+.result-label    { color: #5b21b6; }
+/* Conclusion card - themed violet */
+.conc-sec-card { border-color: #c4b5fd !important; }
+.conc-sec-head { background: #f5f3ff; }
+.conc-sec-body { background: #faf8ff; }
+.conc-label    { color: #5b21b6; }
+
+/* â”€â”€ Dark mode overrides â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* Section card headers: fix light fallback + navy-text labels */
+[data-theme="dark"] .sec-card-head {
+  background: var(--surface-2) !important;
+  border-bottom-color: var(--border);
+}
+[data-theme="dark"] .sec-card-head .form-check-label,
+[data-theme="dark"] .sec-card-head > span.fw-semibold {
+  color: var(--text) !important;
+}
+[data-theme="dark"] h4[style*="color:var(--navy)"] { color: var(--text) !important; }
+/* Data tables head */
+[data-theme="dark"] .dt-sec-head { background: var(--surface-2) !important; }
+/* Result card */
+[data-theme="dark"] .result-sec-card { border-color: rgba(167,139,250,.35) !important; }
+[data-theme="dark"] .result-sec-head { background: rgba(109,40,217,.18) !important; }
+[data-theme="dark"] .result-sec-body { background: var(--surface) !important; }
+[data-theme="dark"] .result-label    { color: #a78bfa; }
+/* Conclusion card */
+[data-theme="dark"] .conc-sec-card { border-color: rgba(167,139,250,.35) !important; }
+[data-theme="dark"] .conc-sec-head { background: rgba(109,40,217,.18) !important; }
+[data-theme="dark"] .conc-sec-body { background: var(--surface) !important; }
+[data-theme="dark"] .conc-label    { color: #a78bfa; }
+/* Symbol panel */
+[data-theme="dark"] .sym-panel { background: var(--surface-2) !important; border-color: var(--border) !important; }
+[data-theme="dark"] .sym-panel-title { color: var(--text); }
+[data-theme="dark"] .sym-panel .badge { background: rgba(94,158,247,.18) !important; color: #93c5fd !important; }
+/* Symbol buttons */
+[data-theme="dark"] .sb { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+[data-theme="dark"] .sb:hover { background: rgba(94,158,247,.15); border-color: var(--accent); color: #93c5fd; }
+/* LaTeX badge */
+[data-theme="dark"] .latex-badge.off { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); }
+[data-theme="dark"] .latex-badge.on  { background: rgba(252,211,77,.13); color: #fcd34d; border-color: rgba(252,211,77,.3); }
+/* Line counter */
+[data-theme="dark"] .lc { border-color: var(--border); }
+[data-theme="dark"] .lc button { background: var(--surface-2); color: var(--text); }
+[data-theme="dark"] .lc button:hover { background: var(--border); }
+[data-theme="dark"] .lc input { background: var(--input-bg); color: var(--text); border-color: var(--border); }
+/* Page selector */
+[data-theme="dark"] .pg-sel label { color: var(--text-muted); border-color: var(--border); }
+[data-theme="dark"] .pg-sel label:hover { border-color: var(--accent); color: var(--accent); }
+[data-theme="dark"] .pg-sel input[type=radio]:checked+label { background: var(--accent); border-color: var(--accent); }
+/* Inline-page preview strip */
+[data-theme="dark"] .sp  { background: var(--surface-2); border-color: var(--border); }
+[data-theme="dark"] .spb { background: rgba(94,158,247,.18); color: #93c5fd; }
+[data-theme="dark"] .lp  { border-color: var(--border); }
+
+@media (max-width: 900px) {
+  .exp-grid { grid-template-columns:1fr; }
+  .exp-col-left  { border-right:none;padding-right:0;border-bottom:2px solid var(--border);padding-bottom:1.4rem;margin-bottom:1.4rem; }
+  .exp-col-right { padding-left:0; }
+}
+
+/* ── Formulation card ── */
+.form-sec-head { background: #fef9ec; }
+[data-theme="dark"] .form-sec-head { background: rgba(251,191,36,.07) !important; }
+
+/* ── Procedure phase cards ── */
+.phase-card { border: 1.5px solid var(--border); border-radius: 8px; margin-bottom: .65rem; }
+.phase-card-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: .35rem .65rem;
+  background: #eef2ff;
+  border-bottom: 1px solid var(--border);
+  border-radius: 7px 7px 0 0;
+}
+.phase-card-body { padding: .5rem .65rem; }
+.phase-num {
+  font-size: .62rem; font-weight: 800; background: var(--navy); color: #fff;
+  padding: 2px 7px; border-radius: 20px; white-space: nowrap; flex-shrink: 0;
+}
+.phase-title-inp {
+  font-size: .8rem; font-weight: 600;
+  border: 1.5px solid #c7d2fe; border-radius: 6px;
+  padding: 2px 8px; background: var(--surface); color: var(--text);
+  flex: 1; min-width: 0; outline: none;
+  transition: border-color .12s;
+}
+.phase-title-inp:focus { border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,.15); }
+[data-theme="dark"] .phase-card-head { background: rgba(99,102,241,.12) !important; }
+[data-theme="dark"] .phase-title-inp { border-color: var(--border); }
+[data-theme="dark"] .phase-title-inp:focus { border-color: #818cf8; }
+
+/* ── Table fullscreen button & font-size selector ── */
+.tbl-fs-btn {
+  background: none; border: 1px solid var(--border); border-radius: 5px;
+  padding: 2px 7px; cursor: pointer; color: var(--text-muted); font-size: .78rem;
+  display: inline-flex; align-items: center; transition: background .1s;
+}
+.tbl-fs-btn:hover { background: var(--surface-2); color: var(--text); }
+.tbl-fz-group .btn { font-size: .62rem; padding: 1px 6px; line-height: 1.5; }
+/* Fullscreen modal table */
+#tblFsModal .modal-body { max-height: 78vh; overflow-y: auto; }
+</style>
+{% endblock %}
+
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item">
+      <a href="{{ url_for('journals.index') }}">Home</a>
+    </li>
+    <li class="breadcrumb-item">
+      <a href="{{ url_for('journals.view', id=journal.id) }}">{{ journal.title }}</a>
+    </li>
+    <li class="breadcrumb-item active">
+      {% if exp %}Edit{% else %}New{% endif %} Experiment
+    </li>
+  </ol>
+</nav>
+
+<h4 class="fw-bold mb-3" style="color:var(--navy)">
+  <i class="bi bi-{{ 'pencil' if exp else 'plus-circle' }} me-2"></i>
+  {% if exp %}Edit Experiment{% else %}Add Experiment{% endif %}
+</h4>
+
+<form method="POST"
+      action="{{ url_for('experiments.experiment_form', journal_id=journal.id, exp_id=exp.id if exp else None) }}"
+      enctype="multipart/form-data"
+      id="expForm"
+      novalidate>
+
+{# defaults = the experiment being edited, OR the program template for new experiments #}
+{% set defaults = exp or template_defaults %}
+
+  {# â”€â”€ Top bar â”€â”€ #}
+  <div class="row g-2 mb-3">
+    <div class="col-sm-2">
+      <label class="form-label">Exp. No.</label>
+      <input type="text" class="form-control font-mono" name="experiment_number"
+             value="{{ exp.experiment_number if exp else (form_data.get('experiment_number', '') if form_data is defined and form_data else '') }}" placeholder="1">
+    </div>
+    <div class="col-sm-7">
+      <label class="form-label">
+        Experiment Title <span class="text-danger">*</span>
+        <small class="text-muted fw-normal">— acts as Aim; write descriptively</small>
+      </label>
+      <input type="text" class="form-control" name="experiment_title" required id="expTitle"
+             value="{{ exp.experiment_title if exp else (form_data.get('experiment_title', '') if form_data is defined and form_data else '') }}"
+             placeholder="e.g. Gram's Staining of Bacterial Culture">
+    </div>
+    <div class="col-sm-3">
+      <label class="form-label">Date <small class="text-muted fw-normal">(first page)</small></label>
+      <input type="date" class="form-control" name="date"
+             value="{{ exp.date if exp else (form_data.get('date', '') if form_data is defined and form_data else '') }}">
+    </div>
+  </div>
+  <input type="hidden" name="aim" id="aim_hidden" value="{{ exp.aim if exp else (form_data.get('aim', '') if form_data is defined and form_data else '') }}">
+
+  <div class="exp-grid">
+
+    {# â•â•â• LEFT COLUMN â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• #}
+    <div class="exp-col exp-col-left">
+
+      <div class="col-badge">
+        <span class="page-label lbl-left"><i class="bi bi-clipboard-data"></i>Left Page</span>
+        <small class="text-muted" style="font-size:.7rem;">Observation Â· Tables Â· Calculation</small>
+      </div>
+
+      {# â”€â”€ Symbol Toolbar â”€â”€ #}
+      <div class="sym-panel">
+        <div class="sym-panel-title">
+          <i class="bi bi-grid-3x3-gap-fill" style="color:var(--accent);"></i>
+          Symbol &amp; Equation Toolbar
+          <span class="badge ms-1" style="background:#e0e7ff;color:#3730a3;font-size:.62rem;font-weight:700;">
+            click a plain-text field first → then a symbol
+          </span>
+        </div>
+        <div class="sym-row">
+          <span class="sym-row-label">Chem</span>
+          <button type="button" class="sb" onclick="iC('H2SO4')">H₂SO₄</button>
+          <button type="button" class="sb" onclick="iC('NaOH')">NaOH</button>
+          <button type="button" class="sb" onclick="iC('HCl')">HCl</button>
+          <button type="button" class="sb" onclick="iC('CO2')">CO₂</button>
+          <button type="button" class="sb" onclick="iC('H2O')">H₂O</button>
+          <button type="button" class="sb" onclick="iC('O2')">O₂</button>
+          <button type="button" class="sb" onclick="iC('NH3')">NH₃</button>
+          <button type="button" class="sb" onclick="iC('KMnO4')">KMnO₄</button>
+          <button type="button" class="sb" onclick="iC('CaCO3')">CaCO₃</button>
+          <button type="button" class="sb" onclick="iC('CH3COOH')">CH₃COOH</button>
+          <button type="button" class="sb sb-wide" onclick="insertAt('\\ce{}',-1)">✔ chem</button>
+        </div>
+        <div class="sym-row">
+          <span class="sym-row-label">Rxn</span>
+          <button type="button" class="sb" onclick="insertAt('\\rightarrow')">→</button>
+          <button type="button" class="sb" onclick="insertAt('\\leftarrow')">←</button>
+          <button type="button" class="sb" onclick="insertAt('\\rightleftharpoons')">⇌</button>
+          <button type="button" class="sb" onclick="insertAt('\\leftrightarrow')">↔</button>
+          <button type="button" class="sb" onclick="insertAt('\\uparrow')">↑</button>
+          <button type="button" class="sb" onclick="insertAt('\\downarrow')">↓</button>
+          <button type="button" class="sb" onclick="insertAt('\\Delta{}')">Δ</button>
+          <button type="button" class="sb" onclick="insertAt('\\xrightarrow{heat}')">→heat</button>
+        </div>
+        <div class="sym-row">
+          <span class="sym-row-label">Greek</span>
+          <button type="button" class="sb" onclick="insertAt('\\alpha')">α</button>
+          <button type="button" class="sb" onclick="insertAt('\\beta')">β</button>
+          <button type="button" class="sb" onclick="insertAt('\\gamma')">γ</button>
+          <button type="button" class="sb" onclick="insertAt('\\delta')">δ</button>
+          <button type="button" class="sb" onclick="insertAt('\\mu')">μ</button>
+          <button type="button" class="sb" onclick="insertAt('\\sigma')">σ</button>
+          <button type="button" class="sb" onclick="insertAt('\\lambda')">λ</button>
+          <button type="button" class="sb" onclick="insertAt('\\omega')">ω</button>
+          <button type="button" class="sb" onclick="insertAt('\\theta')">θ</button>
+          <button type="button" class="sb" onclick="insertAt('\\pi')">π</button>
+          <button type="button" class="sb" onclick="insertAt('\\phi')">φ</button>
+          <button type="button" class="sb" onclick="insertAt('\\Omega')">Ω</button>
+        </div>
+        <div class="sym-row">
+          <span class="sym-row-label">Ops</span>
+          <button type="button" class="sb" onclick="insertAt('\\pm')">±</button>
+          <button type="button" class="sb" onclick="insertAt('\\times')">×</button>
+          <button type="button" class="sb" onclick="insertAt('\\div')">÷</button>
+          <button type="button" class="sb" onclick="insertAt('\\approx')">≈</button>
+          <button type="button" class="sb" onclick="insertAt('\\leq')">≤</button>
+          <button type="button" class="sb" onclick="insertAt('\\geq')">≥</button>
+          <button type="button" class="sb" onclick="insertAt('\\neq')">≠</button>
+          <button type="button" class="sb" onclick="insertAt('\\infty')">∞</button>
+          <button type="button" class="sb" onclick="insertAt('\\degree')">°</button>
+          <button type="button" class="sb" onclick="insertAt('\\textmu{}')">µ</button>
+          <button type="button" class="sb" onclick="insertAt('\\%')">%</button>
+        </div>
+        <div class="sym-row">
+          <span class="sym-row-label">Math</span>
+          <button type="button" class="sb" onclick="wrapMath()">$…$</button>
+          <button type="button" class="sb" onclick="insertAt('\\frac{}{}',-2)">n/d</button>
+          <button type="button" class="sb" onclick="insertAt('\\sqrt{}',-1)">√</button>
+          <button type="button" class="sb" onclick="insertAt('^{}',-1)">xⁿ</button>
+          <button type="button" class="sb" onclick="insertAt('_{}',-1)">xₙ</button>
+          <button type="button" class="sb" onclick="insertAt('\\log')">log</button>
+          <button type="button" class="sb" onclick="insertAt('\\ln')">ln</button>
+          <button type="button" class="sb" onclick="insertAt('\\sum_{i=1}^{n}')">Σ</button>
+          <button type="button" class="sb" onclick="insertAt('\\int_{a}^{b}')">∫</button>
+        </div>
+        <div class="sym-hint">
+          <i class="bi bi-info-circle me-1"></i>
+          Inserts raw LaTeX. Works on <strong>plain-text</strong> fields (Aim, Calculation).
+          For <strong>rich-text</strong> fields use the EasyMDE toolbar or 🧪 LaTeX toggle.
+        </div>
+      </div>
+
+      {# â”€â”€ Observation â”€â”€ #}
+      <div class="sec-card {% if not defaults or not defaults.include_observation %}sec-off{% endif %}" id="obs-card">
+        <div class="sec-card-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_observation" id="inclObs"
+                   {% if defaults and defaults.include_observation %}checked{% endif %}
+                   onchange="secToggle('obs-card',this.checked)">
+            <label class="form-check-label fw-semibold" for="inclObs" style="font-size:.82rem;color:var(--navy);">
+              <i class="bi bi-clipboard me-1"></i>Observation
+            </label>
+          </div>
+          <div class="latex-toggle-wrap">
+            <input type="checkbox" name="latex_observation" id="ltxObs" class="d-none"
+                   {% if defaults and defaults.latex_observation %}checked{% endif %}
+                   onchange="latexBadge('ltxObsBadge',this.checked)">
+            <label id="ltxObsBadge" class="latex-badge {% if defaults and defaults.latex_observation %}on{% else %}off{% endif %}"
+                   for="ltxObs">🧪 LaTeX</label>
+          </div>
+        </div>
+        <div class="sec-card-body">
+
+          {# Observation rich-text notes #}
+          <label class="form-label mb-1" style="font-size:.77rem;">Observation Notes</label>
+          <textarea id="editor-observation_text" name="observation_text">{{ exp.observation_text or '' if exp else (form_data.get('observation_text', '') if form_data is defined and form_data else '') }}</textarea>
+
+          {# Observation point list #}
+          <div class="d-flex align-items-center justify-content-between mt-3 mb-1">
+            <span class="form-label mb-0">Observation Points</span>
+            <button type="button" class="btn btn-sm btn-teal py-0 px-2" onclick="addPt('obs')">
+              <i class="bi bi-plus-lg me-1"></i>Add point
+            </button>
+          </div>
+          <div id="obs-list" class="point-list mb-2"></div>
+          <input type="hidden" name="observation_json" id="obs-json">
+
+          {# Observation Image 1 #}
+          <label class="form-label mb-1 mt-3" style="font-size:.77rem;">
+            <i class="bi bi-image me-1"></i>Observation Image 1
+          </label>
+          {% if exp and exp.observation_image %}
+          <div class="mb-1 d-flex align-items-center gap-2">
+            <img src="{{ url_for('static', filename='uploads/' + exp.observation_image) }}" class="img-thumb-sm" alt="">
+            <div>
+              <div class="small text-muted mb-1">Current image</div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="remove_observation_image" id="rmObs" value="on">
+                <label class="form-check-label text-danger small" for="rmObs">Remove</label>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+          <input type="file" class="form-control form-control-sm" name="observation_image"
+                 accept="image/png,image/jpeg,image/gif,image/webp" onchange="previewImg(this,'prev-obs1')">
+          <img id="prev-obs1" class="img-thumb-sm mt-1 d-none" alt="">
+          <input type="text" class="form-control form-control-sm mt-1" name="observation_image_caption"
+                 placeholder="Image 1 caption (optional)"
+                 value="{{ exp.observation_image_caption if exp else (form_data.get('observation_image_caption', '') if form_data is defined and form_data else '') }}">
+
+          {# Observation Image 2 — NEW #}
+          <label class="form-label mb-1 mt-3" style="font-size:.77rem;">
+            <i class="bi bi-image me-1"></i>Observation Image 2
+          </label>
+          {% if exp and exp.observation_image_2 %}
+          <div class="mb-1 d-flex align-items-center gap-2">
+            <img src="{{ url_for('static', filename='uploads/' + exp.observation_image_2) }}" class="img-thumb-sm" alt="">
+            <div>
+              <div class="small text-muted mb-1">Current image</div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="remove_observation_image_2" id="rmObs2" value="on">
+                <label class="form-check-label text-danger small" for="rmObs2">Remove</label>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+          <input type="file" class="form-control form-control-sm" name="observation_image_2"
+                 accept="image/png,image/jpeg,image/gif,image/webp" onchange="previewImg(this,'prev-obs2')">
+          <img id="prev-obs2" class="img-thumb-sm mt-1 d-none" alt="">
+          <input type="text" class="form-control form-control-sm mt-1" name="observation_image_2_caption"
+                 placeholder="Image 2 caption (optional)"
+                 value="{{ exp.observation_image_2_caption if exp else (form_data.get('observation_image_2_caption', '') if form_data is defined and form_data else '') }}">
+
+        </div>
+      </div>
+
+      {# â”€â”€ Reaction â”€â”€ #}
+      <div class="sec-card {% if not defaults or not defaults.include_reaction %}sec-off{% endif %}" id="reaction-card">
+        <div class="sec-card-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_reaction" id="inclReaction"
+                   {% if defaults and defaults.include_reaction %}checked{% endif %}
+                   onchange="secToggle('reaction-card',this.checked)">
+            <label class="form-check-label fw-semibold" for="inclReaction" style="font-size:.82rem;color:var(--navy);">
+              <i class="bi bi-flask me-1"></i>Reaction
+              <small class="text-muted fw-normal ms-1" style="font-size:.7rem;">optional</small>
+            </label>
+          </div>
+          <div class="latex-toggle-wrap">
+            <input type="checkbox" name="latex_reaction" id="ltxReaction" class="d-none"
+                   {% if defaults and defaults.latex_reaction %}checked{% endif %}
+                   onchange="latexBadge('ltxReactionBadge',this.checked)">
+            <label id="ltxReactionBadge" class="latex-badge {% if defaults and defaults.latex_reaction %}on{% else %}off{% endif %}"
+                   for="ltxReaction">🧪 LaTeX</label>
+          </div>
+        </div>
+        <div class="sec-card-body">
+          <textarea id="editor-reaction" name="reaction">{{ exp.reaction or '' if exp else (form_data.get('reaction', '') if form_data is defined and form_data else '') }}</textarea>
+        </div>
+      </div>
+
+      {# â”€â”€ Data Tables â”€â”€ #}
+      <div class="sec-card {% if not defaults or not defaults.include_data_tables %}sec-off{% endif %}" id="datatables-card">
+        <div class="sec-card-head dt-sec-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_data_tables" id="inclDataTables"
+                   {% if defaults and defaults.include_data_tables %}checked{% endif %}
+                   onchange="secToggle('datatables-card',this.checked)">
+            <label class="form-check-label fw-semibold" for="inclDataTables" style="font-size:.82rem;color:var(--navy);">
+              <i class="bi bi-table me-1"></i>Data Tables
+            </label>
+          </div>
+          <div class="latex-toggle-wrap">
+            <input type="checkbox" name="latex_tables" id="ltxTbl" class="d-none"
+                   {% if defaults and defaults.latex_tables %}checked{% endif %}
+                   onchange="latexBadge('ltxTblBadge',this.checked)">
+            <label id="ltxTblBadge" class="latex-badge {% if defaults and defaults.latex_tables %}on{% else %}off{% endif %}"
+                   for="ltxTbl">🧪 LaTeX</label>
+            <button type="button" class="btn btn-sm btn-teal py-0 px-2 ms-1" id="addTableBtn">
+              <i class="bi bi-plus-lg me-1"></i>Add Table
+            </button>
+          </div>
+        </div>
+        <div class="sec-card-body">
+          <div id="tablesContainer"></div>
+          <input type="hidden" name="tables_json" id="tablesJson">
+          <div class="form-text" style="font-size:.68rem;">
+            Tall rows printed for handwriting. Enable ðŸ§ª LaTeX for <code>\ce{}</code> or <code>$...$</code> in cells.
+          </div>
+        </div>
+      </div>
+
+      {# â”€â”€ Graph Image â”€â”€ #}
+      <div class="sec-card {% if not defaults or not defaults.include_graph %}sec-off{% endif %}" id="graph-card">
+        <div class="sec-card-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_graph" id="inclGraph"
+                   {% if defaults and defaults.include_graph %}checked{% endif %}
+                   onchange="secToggle('graph-card',this.checked)">
+            <label class="form-check-label fw-semibold" for="inclGraph" style="font-size:.82rem;color:var(--navy);">
+              <i class="bi bi-graph-up me-1"></i>Graph / Plot Image
+            </label>
+          </div>
+        </div>
+        <div class="sec-card-body">
+        {% if exp and exp.graph_image %}
+        <div class="mb-1 d-flex align-items-center gap-2">
+          <img src="{{ url_for('static', filename='uploads/' + exp.graph_image) }}" class="img-thumb-sm" alt="">
+          <div>
+            <div class="small text-muted mb-1">Current image</div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" name="remove_graph_image" id="rmGraph" value="on">
+              <label class="form-check-label text-danger small" for="rmGraph">Remove</label>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        <input type="file" class="form-control form-control-sm" name="graph_image"
+               accept="image/png,image/jpeg,image/gif,image/webp" onchange="previewImg(this,'prev-graph')">
+        <img id="prev-graph" class="img-thumb-sm mt-1 d-none" alt="">
+        <input type="text" class="form-control form-control-sm mt-1" name="graph_image_caption"
+               placeholder="Graph/Plot caption (optional)"
+               value="{{ exp.graph_image_caption if exp else (form_data.get('graph_image_caption', '') if form_data is defined and form_data else '') }}">
+        </div>
+      </div>
+
+      {# â”€â”€ Calculation â”€â”€ #}
+      <div class="sec-card {% if not defaults or not defaults.include_calculation %}sec-off{% endif %}" id="calc-card">
+        <div class="sec-card-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_calculation" id="inclCalc"
+                   {% if defaults and defaults.include_calculation %}checked{% endif %}
+                   onchange="secToggle('calc-card',this.checked)">
+            <label class="form-check-label fw-semibold" for="inclCalc" style="font-size:.82rem;color:var(--navy);">
+              <i class="bi bi-calculator me-1"></i>Calculation
+            </label>
+          </div>
+          <div class="latex-toggle-wrap">
+            <input type="checkbox" name="latex_calculation" id="ltxCalc" class="d-none"
+                   {% if defaults and defaults.latex_calculation %}checked{% endif %}
+                   onchange="latexBadge('ltxCalcBadge',this.checked)">
+            <label id="ltxCalcBadge" class="latex-badge {% if defaults and defaults.latex_calculation %}on{% else %}off{% endif %}"
+                   for="ltxCalc">🧪 LaTeX</label>
+          </div>
+        </div>
+        <div class="sec-card-body">
+          <textarea id="editor-calculation" name="calculation">{{ exp.calculation if exp else (form_data.get('calculation', '') if form_data is defined and form_data else '') }}</textarea>
+          <div class="mt-2">
+            <label class="form-label mb-1" style="font-size:.77rem;">Extra calculation pages</label>
+            {% set ce = defaults.calc_extra_pages if defaults else 0 %}
+            <div class="pg-sel">
+              <input type="radio" name="calc_extra_pages" id="ep0" value="0" {% if ce==0 %}checked{% endif %}>
+              <label for="ep0">None</label>
+              <input type="radio" name="calc_extra_pages" id="ep1" value="1" {% if ce==1 %}checked{% endif %}>
+              <label for="ep1">+1 page</label>
+              <input type="radio" name="calc_extra_pages" id="ep2" value="2" {% if ce==2 %}checked{% endif %}>
+              <label for="ep2">+2 pages</label>
+              <input type="radio" name="calc_extra_pages" id="ep3" value="3" {% if ce==3 %}checked{% endif %}>
+              <label for="ep3">+3 pages</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="exp-actions">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-floppy me-1"></i>Save Experiment
+        </button>
+        <a href="{{ url_for('journals.view', id=journal.id) }}"
+           class="btn btn-outline-secondary">Cancel</a>
+      </div>
+
+    </div>{# /exp-col-left #}
+
+
+    {# â•â•â• RIGHT COLUMN â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• #}
+    <div class="exp-col exp-col-right">
+
+      <div class="col-badge">
+        <span class="page-label lbl-right"><i class="bi bi-file-earmark-text"></i>Right Page 1</span>
+        <small class="text-muted" style="font-size:.7rem;">Requirements Â· Formulation Â· Theory Â· Procedure</small>
+      </div>
+
+      {# â”€â”€ Requirements â”€â”€ #}
+      <div class="sec-card {% if not defaults or not defaults.include_requirements %}sec-off{% endif %} mb-3" id="req-card">
+        <div class="sec-card-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_requirements" id="inclReq"
+                   {% if defaults and defaults.include_requirements %}checked{% endif %}
+                   onchange="secToggle('req-card',this.checked)">
+            <label class="form-check-label fw-semibold" for="inclReq" style="font-size:.82rem;color:var(--navy);">
+              <i class="bi bi-list-check me-1"></i>Requirements
+            </label>
+          </div>
+          <div class="latex-toggle-wrap">
+            <input type="checkbox" name="latex_requirements" id="ltxReq" class="d-none"
+                   {% if defaults and defaults.latex_requirements %}checked{% endif %}
+                   onchange="latexBadge('ltxReqBadge',this.checked)">
+            <label id="ltxReqBadge" class="latex-badge {% if defaults and defaults.latex_requirements %}on{% else %}off{% endif %}"
+                   for="ltxReq">🧪 LaTeX</label>
+          </div>
+        </div>
+        <div class="sec-card-body">
+          <textarea id="editor-requirements" name="requirements">{{ exp.requirements or '' if exp else (form_data.get('requirements', '') if form_data is defined and form_data else '') }}</textarea>
+        </div>
+      </div>
+
+      {# -- Formulation -- #}
+      <div class="sec-card {% if not defaults or not defaults.include_formulation %}sec-off{% endif %} mb-3" id="form-card">
+        <div class="sec-card-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_formulation" id="inclForm"
+                   {% if defaults and defaults.include_formulation %}checked{% endif %}
+                   onchange="secToggle('form-card',this.checked)">
+            <label class="form-check-label fw-semibold" for="inclForm" style="font-size:.82rem;color:var(--navy);">
+              <i class="bi bi-flask me-1"></i>Formulation
+            </label>
+          </div>
+          <div class="latex-toggle-wrap">
+            <input type="checkbox" name="latex_formulation" id="ltxForm" class="d-none"
+                   {% if defaults and defaults.latex_formulation %}checked{% endif %}
+                   onchange="latexBadge('ltxFormBadge',this.checked)">
+            <label id="ltxFormBadge" class="latex-badge {% if defaults and defaults.latex_formulation %}on{% else %}off{% endif %}"
+                   for="ltxForm">&#x1F9EA; LaTeX</label>
+            <button type="button" class="btn btn-sm btn-teal py-0 px-2 ms-1" id="addFormTableBtn">
+              <i class="bi bi-plus-lg me-1"></i>Add Table
+            </button>
+          </div>
+        </div>
+        <div class="sec-card-body">
+          <label class="form-label mb-1" style="font-size:.77rem;">Formulation Notes</label>
+          <textarea id="editor-formulation" name="formulation">{{ exp.formulation or '' if exp else (form_data.get('formulation', '') if form_data is defined and form_data else '') }}</textarea>
+          <div class="mt-3">
+            <div id="formTablesContainer"></div>
+            <input type="hidden" name="formulation_tables_json" id="formulationTablesJson">
+            <div class="form-text mt-1" style="font-size:.68rem;">
+              Table for ingredient/composition data. Enable &#x1F9EA; LaTeX for <code>\ce{}</code> or <code>$...$</code> in cells.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# â”€â”€ References â”€â”€ #}
+      <div class="sec-card {% if not defaults or not defaults.include_references %}sec-off{% endif %} mb-3" id="ref-card">
+        <div class="sec-card-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_references" id="inclRef"
+                   {% if defaults and defaults.include_references %}checked{% endif %}
+                   onchange="secToggle('ref-card',this.checked)">
+            <label class="form-check-label fw-semibold" for="inclRef" style="font-size:.82rem;color:var(--navy);">
+              <i class="bi bi-bookmarks me-1"></i>References
+              <small class="text-muted fw-normal ms-1" style="font-size:.7rem;">optional</small>
+            </label>
+          </div>
+        </div>
+        <div class="sec-card-body">
+          <div class="rc-label mb-2" style="font-size:.75rem;">Blank writing lines for student</div>
+          <div class="rc-row">
+            <div class="lc">
+              <button type="button" onclick="adjL('reference_lines','rfp',-1)">âˆ’</button>
+              <input type="number" name="reference_lines" id="reference_lines"
+                     value="{{ defaults.reference_lines if defaults else 2 }}" min="1" max="30"
+                     oninput="prvL('reference_lines','rfp')">
+              <button type="button" onclick="adjL('reference_lines','rfp',1)">+</button>
+            </div>
+            <small class="text-muted">lines</small>
+            <div class="sp" id="rfp"></div>
+          </div>
+        </div>
+      </div>
+
+      {# â”€â”€ Theory â”€â”€ #}
+      <div class="sec-card {% if not defaults or not defaults.include_theory %}sec-off{% endif %}" id="theory-card">
+        <div class="sec-card-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_theory" id="inclTheory"
+                   {% if defaults and defaults.include_theory %}checked{% endif %}
+                   onchange="secToggle('theory-card',this.checked)">
+            <label class="form-check-label fw-semibold" for="inclTheory" style="font-size:.82rem;color:var(--navy);">
+              <i class="bi bi-book me-1"></i>Theory
+            </label>
+          </div>
+          <div class="latex-toggle-wrap">
+            <input type="checkbox" name="latex_theory" id="ltxTheory" class="d-none"
+                   {% if defaults and defaults.latex_theory %}checked{% endif %}
+                   onchange="latexBadge('ltxTheoryBadge',this.checked)">
+            <label id="ltxTheoryBadge" class="latex-badge {% if defaults and defaults.latex_theory %}on{% else %}off{% endif %}"
+                   for="ltxTheory">🧪 LaTeX</label>
+          </div>
+        </div>
+        <div class="sec-card-body">
+          <textarea id="editor-theory" name="theory">{{ exp.theory or '' if exp else (form_data.get('theory', '') if form_data is defined and form_data else '') }}</textarea>
+          <label class="form-label mb-1 mt-3" style="font-size:.77rem;">Theory / Diagram Image</label>
+          {% if exp and exp.theory_image %}
+          <div class="mb-1 d-flex align-items-center gap-2">
+            <img src="{{ url_for('static', filename='uploads/' + exp.theory_image) }}" class="img-thumb-sm" alt="">
+            <div>
+              <div class="small text-muted mb-1">Current image</div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="remove_theory_image" id="rmTheory" value="on">
+                <label class="form-check-label text-danger small" for="rmTheory">Remove</label>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+          <input type="file" class="form-control form-control-sm" name="theory_image"
+                 accept="image/png,image/jpeg,image/gif,image/webp" onchange="previewImg(this,'prev-theory')">
+          <img id="prev-theory" class="img-thumb-sm mt-1 d-none" alt="">
+          <input type="text" class="form-control form-control-sm mt-1" name="theory_image_caption"
+                 placeholder="Theory/Diagram image caption (optional)"
+                 value="{{ exp.theory_image_caption if exp else (form_data.get('theory_image_caption', '') if form_data is defined and form_data else '') }}">
+        </div>
+      </div>
+
+      {# â”€â”€ Procedure â”€â”€ #}
+      <div class="sec-card {% if not defaults or not defaults.include_procedure %}sec-off{% endif %} mb-4" id="proc-card">
+        <div class="sec-card-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_procedure" id="inclProc"
+                   {% if defaults and defaults.include_procedure %}checked{% endif %}
+                   onchange="secToggle('proc-card',this.checked)">
+            <label class="form-check-label fw-semibold" for="inclProc" style="font-size:.82rem;color:var(--navy);">
+              <i class="bi bi-list-ol me-1"></i>Procedure
+            </label>
+          </div>
+          <div class="latex-toggle-wrap">
+            <input type="checkbox" name="latex_procedure" id="ltxProc" class="d-none"
+                   {% if defaults and defaults.latex_procedure %}checked{% endif %}
+                   onchange="latexBadge('ltxProcBadge',this.checked)">
+            <label id="ltxProcBadge" class="latex-badge {% if defaults and defaults.latex_procedure %}on{% else %}off{% endif %}"
+                   for="ltxProc">&#x1F9EA; LaTeX</label>
+            <div class="btn-group btn-group-sm ms-1" role="group" id="procModeGroup" title="Switch procedure mode">
+              <button type="button" id="procModeFlat" class="btn btn-outline-secondary py-0 px-2 active" onclick="switchProcMode('flat')">Steps</button>
+              <button type="button" id="procModePhases" class="btn btn-outline-secondary py-0 px-2" onclick="switchProcMode('phases')">Phases</button>
+            </div>
+          </div>
+        </div>
+        <div class="sec-card-body">
+          <label class="form-label mb-1" style="font-size:.77rem;">Procedure Notes</label>
+          <textarea id="editor-procedure" name="procedure">{{ exp.procedure or '' if exp else (form_data.get('procedure', '') if form_data is defined and form_data else '') }}</textarea>
+
+          <div class="d-flex align-items-center justify-content-between mt-3 mb-1 flex-wrap gap-2">
+            <span class="form-label mb-0" style="font-size:.77rem;" id="procListLabel">Procedure Steps</span>
+            <div class="d-flex gap-1">
+              <button type="button" id="procAddStep" class="btn btn-sm btn-teal py-0 px-2" onclick="addPt('proc')">
+                <i class="bi bi-plus-lg me-1"></i>Add step
+              </button>
+              <button type="button" id="procAddPhase" class="btn btn-sm btn-teal py-0 px-2 d-none" onclick="addPhase()">
+                <i class="bi bi-plus-lg me-1"></i>Add phase
+              </button>
+            </div>
+          </div>
+          <div id="proc-list" class="point-list mb-2"></div>
+          <input type="hidden" name="procedure_json" id="proc-json">
+        </div>
+      </div>
+
+      {# â”€â”€ Study Questions â”€â”€ #}
+      <div class="sec-card {% if not defaults or not defaults.include_study_questions %}sec-off{% endif %} mb-4" id="sq-card">
+        <div class="sec-card-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_study_questions" id="inclSQ"
+                   {% if defaults and defaults.include_study_questions %}checked{% endif %}
+                   onchange="secToggle('sq-card',this.checked)">
+            <label class="form-check-label fw-semibold" for="inclSQ" style="font-size:.82rem;color:var(--navy);">
+              <i class="bi bi-question-circle me-1"></i>Study Questions
+            </label>
+          </div>
+          <div class="latex-toggle-wrap">
+            <button type="button" class="btn btn-sm btn-teal py-0 px-2 ms-1" onclick="addSQ()">
+              <i class="bi bi-plus-lg me-1"></i>Add question
+            </button>
+          </div>
+        </div>
+        <div class="sec-card-body">
+          <div id="sq-list" class="point-list"></div>
+          <input type="hidden" name="study_questions_json" id="sq-json">
+          <div class="form-text" style="font-size:.68rem;">Each question prints with configurable blank answer lines.</div>
+        </div>
+      </div>
+
+      {# â”€â”€ Right Page 2 badge â”€â”€ #}
+      <div class="col-badge" style="top:56px;">
+        <span class="page-label lbl-right2"><i class="bi bi-pencil-square"></i>Right Page 2</span>
+        <small class="text-muted" style="font-size:.7rem;">Result Â· Conclusion</small>
+      </div>
+
+      {# â”€â”€ Result â”€â”€ #}
+      <div class="sec-card result-sec-card {% if not defaults or not defaults.include_result %}sec-off{% endif %} mb-3" id="result-card">
+        <div class="sec-card-head result-sec-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_result" id="inclResult"
+                   {% if defaults and defaults.include_result %}checked{% endif %}
+                   onchange="secToggle('result-card',this.checked)">
+            <label class="form-check-label fw-semibold result-label" for="inclResult" style="font-size:.82rem;">
+              <i class="bi bi-file-text me-1"></i>Result
+            </label>
+          </div>
+          <div class="latex-toggle-wrap">
+            <input type="checkbox" name="latex_result" id="ltxResult" class="d-none"
+                   {% if defaults and defaults.latex_result %}checked{% endif %}
+                   onchange="latexBadge('ltxResultBadge',this.checked)">
+            <label id="ltxResultBadge" class="latex-badge {% if defaults and defaults.latex_result %}on{% else %}off{% endif %}"
+                   for="ltxResult">🧪 LaTeX</label>
+          </div>
+        </div>
+        <div class="sec-card-body result-sec-body">
+        <textarea id="editor-result" name="result" class="mb-2">{{ exp.result or '' if exp else (form_data.get('result', '') if form_data is defined and form_data else '') }}</textarea>
+        <div class="rc-label mt-2" style="font-size:.72rem;">Blank lines for handwriting in PDF</div>
+        <div class="rc-row">
+          <div class="lc">
+            <button type="button" onclick="adjL('result_lines','rp',-1)">âˆ’</button>
+            <input type="number" name="result_lines" id="result_lines"
+                    value="{{ defaults.result_lines if defaults else 4 }}" min="1" max="30"
+                   oninput="prvL('result_lines','rp')">
+            <button type="button" onclick="adjL('result_lines','rp',1)">+</button>
+          </div>
+          <small class="text-muted">lines</small>
+          <div class="sp" id="rp"></div>
+        </div>
+        </div>
+      </div>
+
+      {# â”€â”€ Conclusion â”€â”€ #}
+      <div class="sec-card conc-sec-card {% if not defaults or not defaults.include_conclusion %}sec-off{% endif %}"
+           style="margin-bottom:.75rem;" id="conc-card">
+        <div class="sec-card-head conc-sec-head">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch"
+                   name="include_conclusion" id="inclConc"
+                   {% if defaults and defaults.include_conclusion %}checked{% endif %}
+                   onchange="secToggle('conc-card',this.checked)">
+            <label class="form-check-label fw-semibold conc-label" for="inclConc" style="font-size:.82rem;">
+              <i class="bi bi-check2-circle me-1"></i>Conclusion
+              <small class="text-muted fw-normal ms-1" style="font-size:.7rem;">optional</small>
+            </label>
+          </div>
+        </div>
+        <div class="sec-card-body conc-sec-body">
+          <textarea id="editor-conclusion" name="conclusion" class="mb-2">{{ exp.conclusion or '' if exp else (form_data.get('conclusion', '') if form_data is defined and form_data else '') }}</textarea>
+          <div class="rc-label mt-2" style="font-size:.72rem;">Blank lines for handwriting in PDF</div>
+          <div class="rc-row">
+            <div class="lc">
+              <button type="button" onclick="adjL('conclusion_lines','cp',-1)">âˆ’</button>
+              <input type="number" name="conclusion_lines" id="conclusion_lines"
+                     value="{{ defaults.conclusion_lines if defaults else 6 }}" min="1" max="30"
+                     oninput="prvL('conclusion_lines','cp')">
+              <button type="button" onclick="adjL('conclusion_lines','cp',1)">+</button>
+            </div>
+            <small class="text-muted">lines</small>
+            <div class="sp" id="cp"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>{# /exp-col-right #}
+  </div>{# /exp-grid #}
+
+
+{# ── Fullscreen Table Modal ── #}
+<div class="modal fade" id="tblFsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content" style="border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);">
+      <div class="modal-header py-2 px-3" style="border-color:var(--border);">
+        <h6 class="modal-title fw-bold mb-0" id="tblFsTitle">Edit Table</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" onclick="onTblFsClose()"></button>
+      </div>
+      <div class="modal-body p-3" id="tblFsBody"></div>
+      <div class="modal-footer py-2 px-3" style="border-color:var(--border);">
+        <small class="text-muted me-auto" style="font-size:.72rem;">Changes are saved automatically.</small>
+        <button type="button" class="btn btn-sm btn-primary" data-bs-dismiss="modal" onclick="onTblFsClose()">
+          <i class="bi bi-check-lg me-1"></i>Done
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}
+
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='easymde.min.js') }}"></script>
+<script>
+/* â•â•â• EasyMDE editors â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+const MDE_TOOLBAR = [
+  "bold", "italic",
+  {
+    name: "superscript",
+    action: function(editor) {
+      var cm = editor.codemirror, sel = cm.getSelection();
+      cm.replaceSelection(sel ? "^" + sel + "^" : "^text^");
+    },
+    className: "fa fa-superscript",
+    title: "Superscript (^text^)"
+  },
+  {
+    name: "subscript",
+    action: function(editor) {
+      var cm = editor.codemirror, sel = cm.getSelection();
+      cm.replaceSelection(sel ? "~" + sel + "~" : "~text~");
+    },
+    className: "fa fa-subscript",
+    title: "Subscript (~text~)"
+  },
+  "|",
+  "heading", "unordered-list", "ordered-list",
+  "|",
+  "preview", "fullscreen",
+  "|",
+  {
+    name: "undo",
+    action: function(editor) { editor.codemirror.undo(); },
+    className: "fa fa-undo",
+    title: "Undo"
+  },
+  {
+    name: "redo",
+    action: function(editor) { editor.codemirror.redo(); },
+    className: "fa fa-repeat",
+    title: "Redo"
+  }
+];
+
+const editors = {};
+['requirements', 'formulation', 'theory', 'procedure', 'observation_text', 'reaction', 'calculation', 'result', 'conclusion'].forEach(id => {
+  const el = document.getElementById('editor-' + id);
+  if (el) {
+    const opts = { element: el, spellChecker: false, toolbar: MDE_TOOLBAR };
+    if (id === 'calculation') opts.placeholder = "Formulas, given values, working\u2026 (enable \uD83E\uDDEA LaTeX for $\\frac{n}{V}$)";
+    editors[id] = new EasyMDE(opts);
+  }
+});
+_registerEditorFocus();
+
+document.getElementById('expForm').addEventListener('submit', function() {
+  /* Capture any live chart canvases as base64 PNG before serialising */
+  tables.forEach(function(tbl, ti) {
+    if (tbl.graph && tbl.graph.enabled) {
+      var canvas = document.getElementById('graph-canvas-' + ti);
+      if (canvas && chartInstances[ti]) {
+        tables[ti].graph.png_data = canvas.toDataURL('image/png');
+      }
+    }
+  });
+  saveTbls(); saveFormTbls(); savePts('proc'); savePts('obs'); saveSQ();
+});
+
+/* â•â•â• Aim sync â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+document.getElementById('expTitle').addEventListener('input', function() {
+  document.getElementById('aim_hidden').value = this.value;
+});
+
+/* â•â•â• Image preview â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+function previewImg(input, pid) {
+  var img = document.getElementById(pid);
+  if (!img) return;
+  if (input.files && input.files[0]) {
+    var r = new FileReader();
+    r.onload = function(e) { img.src = e.target.result; img.classList.remove('d-none'); };
+    r.readAsDataURL(input.files[0]);
+  } else { img.classList.add('d-none'); }
+}
+
+/* â•â•â• Section toggle â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+function secToggle(id, open) {
+  document.getElementById(id).classList.toggle('sec-off', !open);
+  if (open) {
+    var card = document.getElementById(id);
+    Object.values(editors).forEach(function(mde) {
+      if (card.contains(mde.codemirror.getWrapperElement())) {
+        setTimeout(function() { mde.codemirror.refresh(); }, 10);
+      }
+    });
+  }
+}
+function latexBadge(bid, on) {
+  var b = document.getElementById(bid);
+  b.classList.toggle('on', on); b.classList.toggle('off', !on);
+}
+
+/* â•â•â• Line-count preview â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+function prvL(iid, pid) {
+  var n = Math.max(1, Math.min(30, parseInt(document.getElementById(iid).value) || 1));
+  var b = document.getElementById(pid);
+  var h = '<span class="spb"><i class="bi bi-pencil me-1"></i>' + n + ' line' + (n!==1?'s':'') + '</span>';
+  for (var i=0; i<Math.min(n,2); i++) h += '<div class="lp"></div>';
+  if (n>2) h += '<div style="font-size:.64rem;color:#94a3b8;margin-top:3px;">…'+(n-2)+' more</div>';
+  b.innerHTML = h;
+}
+function adjL(iid, pid, d) {
+  var inp = document.getElementById(iid);
+  inp.value = Math.max(1, Math.min(30, (parseInt(inp.value)||1) + d));
+  prvL(iid, pid);
+}
+document.addEventListener('DOMContentLoaded', function() {
+  prvL('result_lines','rp'); prvL('conclusion_lines','cp'); prvL('reference_lines','rfp');
+  rebindFocus();
+});
+
+/* â•â•â• Symbol toolbar â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+var _lastFocused = null; // { type: 'input'|'mde', el?, mde? }
+
+function rebindFocus() {
+  document.querySelectorAll('textarea, input[type=text], input[type=number]').forEach(function(el) {
+    if (!el.dataset.fb) {
+      el.dataset.fb = '1';
+      el.addEventListener('focus', function() { _lastFocused = { type: 'input', el: el }; });
+    }
+  });
+}
+
+function _registerEditorFocus() {
+  Object.values(editors).forEach(function(mde) {
+    mde.codemirror.on('focus', function() { _lastFocused = { type: 'mde', mde: mde }; });
+  });
+  /* Prevent symbol buttons from stealing focus away from the active field */
+  document.querySelectorAll('.sb').forEach(function(btn) {
+    btn.addEventListener('mousedown', function(e) { e.preventDefault(); });
+  });
+}
+
+function insertAt(text, offset) {
+  if (!_lastFocused) return;
+  if (_lastFocused.type === 'mde') {
+    var cm = _lastFocused.mde.codemirror;
+    cm.replaceSelection(text);
+    if (offset) {
+      var cur = cm.getCursor();
+      cm.setCursor({ line: cur.line, ch: cur.ch + offset });
+    }
+    cm.focus();
+  } else {
+    var el = _lastFocused.el;
+    if (!el) return;
+    var s = el.selectionStart != null ? el.selectionStart : el.value.length;
+    var e = el.selectionEnd   != null ? el.selectionEnd   : el.value.length;
+    el.value = el.value.slice(0, s) + text + el.value.slice(e);
+    var pos = s + text.length + (offset || 0);
+    el.setSelectionRange(pos, pos);
+    el.focus();
+    el.dispatchEvent(new Event('input',  { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+
+function wrapMath() {
+  if (!_lastFocused) return;
+  if (_lastFocused.type === 'mde') {
+    var cm = _lastFocused.mde.codemirror;
+    var sel = cm.getSelection();
+    cm.replaceSelection('$' + (sel || '\\,') + '$');
+    cm.focus();
+  } else {
+    var el = _lastFocused.el;
+    if (!el) return;
+    var s = el.selectionStart != null ? el.selectionStart : el.value.length;
+    var e = el.selectionEnd   != null ? el.selectionEnd   : el.value.length;
+    var sel = el.value.slice(s, e);
+    var ins = sel ? ('$' + sel + '$') : '$$';
+    el.value = el.value.slice(0, s) + ins + el.value.slice(e);
+    el.setSelectionRange(sel ? s + ins.length : s + 1, sel ? s + ins.length : s + 1);
+    el.focus();
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+}
+
+function iC(f) { insertAt('\\ce{' + f + '}'); }
+
+/* â•â•â• Dynamic multi-table builder â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+var tables=[];
+try { tables=JSON.parse({{ ((exp.tables_json or '[]') if exp else (form_data.get('tables_json', '[]') if form_data is defined and form_data else '[]'))|tojson }})||[]; } catch(e){tables=[];}
+function escH(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function saveTbls(){document.getElementById('tablesJson').value=JSON.stringify(tables);}
+
+/* Chart.js instances keyed by table index */
+var chartInstances = {};
+var _statsBoxData = {};  /* keyed by String(ti), consumed by statsBoxPlugin */
+var SERIES_COLORS = ['#0d9488','#7c3aed','#dc2626','#ea580c','#0284c7','#d97706','#16a34a','#db2777'];
+
+function _buildColOptions(ti, selectedIdx) {
+  return (tables[ti].headers||[]).map(function(h,ci){
+    return '<option value="'+ci+'"'+(ci===selectedIdx?' selected':'')+'>'+escH(h||'Col '+(ci+1))+'</option>';
+  }).join('');
+}
+
+function _ensureGraph(ti) {
+  var g = tables[ti].graph;
+  if (!g || typeof g !== 'object') {
+    tables[ti].graph = {enabled:false, type:'line', series:[{x_col:0,y_col:1,label:'Series 1'}]};
+    return;
+  }
+  /* Migrate old single x_col/y_col format */
+  if (!Array.isArray(g.series)) {
+    g.series = [{x_col: parseInt(g.x_col)||0, y_col: parseInt(g.y_col)||1, label:'Series 1'}];
+    delete g.x_col; delete g.y_col;
+  }
+  if (!g.series.length) g.series.push({x_col:0,y_col:1,label:'Series 1'});
+  if (!g.type) g.type = 'line';
+  if (!g.regression) g.regression = {show_m:false,show_c:false,show_r2:false,show_eq:false};
+  if (g.title  === undefined) g.title  = '';
+  if (g.xlabel === undefined) g.xlabel = '';
+  if (g.ylabel === undefined) g.ylabel = '';
+}
+
+function toggleGraph(ti) {
+  _ensureGraph(ti);
+  tables[ti].graph.enabled = !tables[ti].graph.enabled;
+  renderTbls();
+}
+
+function updGraphType(ti, val) {
+  _ensureGraph(ti);
+  tables[ti].graph.type = val;
+  saveTbls(); updateChart(ti);
+}
+
+function addSeries(ti) {
+  _ensureGraph(ti);
+  var s = tables[ti].graph.series;
+  var last = s[s.length-1]||{x_col:0,y_col:1};
+  s.push({x_col: last.x_col, y_col: Math.min(last.y_col+1, (tables[ti].headers||[]).length-1), label:'Series '+(s.length+1)});
+  saveTbls(); renderSeriesPanel(ti); updateChart(ti);
+}
+
+function rmSeries(ti, si) {
+  _ensureGraph(ti);
+  if (tables[ti].graph.series.length <= 1) return;
+  tables[ti].graph.series.splice(si, 1);
+  saveTbls(); renderSeriesPanel(ti); updateChart(ti);
+}
+
+function updSeries(ti, si, field, val) {
+  _ensureGraph(ti);
+  tables[ti].graph.series[si][field] = (field==='x_col'||field==='y_col') ? parseInt(val) : val;
+  saveTbls(); updateChart(ti);
+}
+
+function renderSeriesPanel(ti) {
+  var panel = document.getElementById('graph-series-'+ti);
+  if (!panel) return;
+  _ensureGraph(ti);
+  var g = tables[ti].graph;
+  var html = '';
+  g.series.forEach(function(s, si) {
+    var c = SERIES_COLORS[si % SERIES_COLORS.length];
+    html += '<div class="d-flex align-items-center gap-2 mb-1 flex-wrap">'+
+      '<span style="width:10px;height:10px;border-radius:50%;background:'+c+';flex-shrink:0;display:inline-block"></span>'+
+      '<input type="text" class="form-control form-control-sm" style="width:110px;min-width:80px" '+
+        'placeholder="Series label" value="'+escH(s.label||'')+'" '+
+        'onchange="updSeries('+ti+','+si+',\'label\',this.value)">'+
+      '<small style="font-size:.7rem;font-weight:600;color:#64748b">X:</small>'+
+      '<select class="form-select form-select-sm" style="width:auto" onchange="updSeries('+ti+','+si+',\'x_col\',this.value)">'+
+        _buildColOptions(ti, s.x_col)+'</select>'+
+      '<small style="font-size:.7rem;font-weight:600;color:#64748b">Y:</small>'+
+      '<select class="form-select form-select-sm" style="width:auto" onchange="updSeries('+ti+','+si+',\'y_col\',this.value)">'+
+        _buildColOptions(ti, s.y_col)+'</select>'+
+      (g.series.length>1 ? '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 flex-shrink-0" onclick="rmSeries('+ti+','+si+')"><i class="bi bi-x"></i></button>' : '')+
+      '</div>';
+  });
+  panel.innerHTML = html;
+}
+
+/* â”€â”€ Linear regression (ordinary least-squares) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function computeLinReg(xRaw, yRaw) {
+  var pts = [];
+  for (var i = 0; i < xRaw.length; i++) {
+    var x = parseFloat(xRaw[i]), y = parseFloat(yRaw[i]);
+    if (isFinite(x) && isFinite(y)) pts.push({x: x, y: y});
+  }
+  var n = pts.length; if (n < 2) return null;
+  var sx=0,sy=0,sxy=0,sxx=0,syy=0;
+  for (var j=0;j<n;j++){sx+=pts[j].x;sy+=pts[j].y;sxy+=pts[j].x*pts[j].y;sxx+=pts[j].x*pts[j].x;syy+=pts[j].y*pts[j].y;}
+  var D = n*sxx - sx*sx; if (Math.abs(D) < 1e-12) return null;
+  var m = (n*sxy - sx*sy) / D, c = (sy - m*sx) / n;
+  var ybar = sy/n, ss_tot = syy - n*ybar*ybar, ss_res = 0;
+  for (var j=0;j<n;j++){var e=pts[j].y-(m*pts[j].x+c);ss_res+=e*e;}
+  var r2 = ss_tot > 1e-12 ? Math.max(0, 1 - ss_res/ss_tot) : 0;
+  return {m: m, c: c, r2: r2, pts: pts};
+}
+
+function _roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+
+/* Elegant stats-box drawn inside the chart area after each render */
+var statsBoxPlugin = {
+  id: 'statsBox',
+  afterDraw: function(chart) {
+    var tid = chart.canvas.getAttribute('data-ti');
+    var entries = (tid !== null) ? (_statsBoxData[tid] || []) : [];
+    if (!entries.length) return;
+    var ctx = chart.ctx, area = chart.chartArea;
+    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var fontSize = 11.5, monoFont = '"JetBrains Mono",ui-monospace,monospace';
+    ctx.save();
+    var allLines = [];
+    entries.forEach(function(entry, ei) {
+      if (entry.header) allLines.push({text: entry.header, isHeader: true, color: entry.headerColor || '#0d9488'});
+      entry.lines.forEach(function(l) { allLines.push({text: l}); });
+      if (ei < entries.length - 1) allLines.push({isSep: true});
+    });
+    if (!allLines.length) { ctx.restore(); return; }
+    var maxW = 0;
+    allLines.forEach(function(l) {
+      if (l.isSep) return;
+      ctx.font = (l.isHeader ? 'bold ' : 'normal ') + fontSize + 'px ' + monoFont;
+      maxW = Math.max(maxW, ctx.measureText(l.text).width);
+    });
+    var pad = 10, lineH = fontSize * 1.65, sepH = 7;
+    var totH = pad * 2;
+    allLines.forEach(function(l) { totH += l.isSep ? sepH : lineH; });
+    var boxW = maxW + pad * 2, boxH = totH;
+    var bx = area.right - boxW - 10, by = area.top + 10;
+    ctx.shadowColor = isDark ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.13)';
+    ctx.shadowBlur = 9; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = isDark ? 'rgba(10,18,30,.92)' : 'rgba(255,255,255,.95)';
+    _roundRect(ctx, bx, by, boxW, boxH, 7); ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    /* Teal left accent bar */
+    ctx.fillStyle = '#0d9488';
+    ctx.fillRect(bx, by, 4, boxH);
+    ctx.strokeStyle = isDark ? '#1a3a34' : '#a7f3d0'; ctx.lineWidth = 1;
+    _roundRect(ctx, bx, by, boxW, boxH, 7); ctx.stroke();
+    var ty = by + pad;
+    allLines.forEach(function(l) {
+      if (l.isSep) {
+        ctx.strokeStyle = isDark ? '#1e3a32' : '#d1fae5'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(bx+10, ty+sepH/2); ctx.lineTo(bx+boxW-6, ty+sepH/2); ctx.stroke();
+        ty += sepH; return;
+      }
+      ty += lineH;
+      ctx.font = (l.isHeader ? 'bold ' : 'normal ') + fontSize + 'px ' + monoFont;
+      ctx.fillStyle = l.isHeader ? (l.color||'#0d9488') : (isDark ? '#e2e8f0' : '#0f1f3d');
+      ctx.fillText(l.text, bx + pad + 4, ty - 2);
+    });
+    ctx.restore();
+  }
+};
+
+function updGraphRegression(ti, field, val) {
+  _ensureGraph(ti);
+  if (!tables[ti].graph.regression) tables[ti].graph.regression = {show_m:false,show_c:false,show_r2:false,show_eq:false};
+  tables[ti].graph.regression[field] = val;
+  saveTbls(); updateChart(ti);
+}
+
+function updGraphAxis(ti, field, val) {
+  _ensureGraph(ti);
+  tables[ti].graph[field] = val;
+  saveTbls(); updateChart(ti);
+}
+
+function downloadChart(ti) {
+  var canvas = document.getElementById('graph-canvas-' + ti);
+  if (!canvas || !chartInstances[ti]) return;
+  /* Scale so output is at least 2400px wide — publication quality */
+  var cssW = canvas.offsetWidth || 400, cssH = canvas.offsetHeight || 300;
+  var dpr = window.devicePixelRatio || 1;
+  var SCALE = Math.max(1, Math.ceil(2400 / (cssW * dpr)));
+  var W = canvas.width * SCALE, H = canvas.height * SCALE;
+  var offCvs = document.createElement('canvas');
+  offCvs.width = W; offCvs.height = H;
+  var ctx2 = offCvs.getContext('2d');
+  ctx2.fillStyle = '#ffffff'; ctx2.fillRect(0, 0, W, H);
+  ctx2.drawImage(canvas, 0, 0, W, H);
+  var name = ((tables[ti]||{}).title||'graph').replace(/[^a-z0-9_\-]/gi,'_')||'graph';
+  var a = document.createElement('a');
+  a.download = name + '_chart.png';
+  a.href = offCvs.toDataURL('image/png');
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+function updateChart(ti) {
+  var tbl = tables[ti], g = tbl.graph||{};
+  var canvas = document.getElementById('graph-canvas-'+ti);
+  if (!canvas) return;
+  if (chartInstances[ti]) { chartInstances[ti].destroy(); delete chartInstances[ti]; }
+  if (!g.enabled) return;
+  _ensureGraph(ti); g = tbl.graph;
+  canvas.setAttribute('data-ti', String(ti));
+  var chartType = g.type||'line';
+  var isScatter = (chartType === 'scatter');
+  var reg = g.regression || {};
+  var anyReg = !!(reg.show_m || reg.show_c || reg.show_r2 || reg.show_eq);
+  var datasets = [], statsEntries = [];
+
+  function fmtN(v) {
+    if (!isFinite(v)) return '\u2014';
+    if (Math.abs(v) >= 1e4 || (Math.abs(v) < 0.001 && v !== 0)) return v.toExponential(3);
+    return parseFloat(v.toPrecision(4)).toString();
+  }
+
+  (g.series||[]).forEach(function(s, si) {
+    var clr = SERIES_COLORS[si % SERIES_COLORS.length];
+    var xRaw = (tbl.rows||[]).map(function(row){ return row[s.x_col||0]; });
+    var yRaw = (tbl.rows||[]).map(function(row){ return row[s.y_col||0]; });
+    var data = (tbl.rows||[]).map(function(row) {
+      var xv = parseFloat(row[s.x_col||0]), yv = parseFloat(row[s.y_col||0]);
+      return isScatter ? {x: isNaN(xv)?null:xv, y: isNaN(yv)?null:yv} : (isNaN(yv)?null:yv);
+    });
+    datasets.push({
+      label: s.label||('Series '+(si+1)),
+      data: data,
+      borderColor: clr,
+      backgroundColor: chartType==='bar' ? clr+'55' : clr+'22',
+      pointRadius: isScatter ? 5 : 4, pointHoverRadius: isScatter ? 7 : 5,
+      borderWidth: 2, fill: false, tension: 0.3,
+      showLine: chartType !== 'scatter'
+    });
+    /* â”€â”€ Regression â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+       Scatter: draw 2-point perfectly straight fit line on true x/y axes.
+       Line/Bar: categorical x (equal visual spacing regardless of value) —
+       y=mx+c evaluated at non-uniform x looks curved. Stats box only.  */
+    if (anyReg && chartType !== 'bar') {
+      var xNums = xRaw.map(function(v,i){ var n=parseFloat(v); return isNaN(n)?i:n; });
+      var lr = computeLinReg(xNums, yRaw);
+      if (lr) {
+        if (isScatter) {
+          var xVals = lr.pts.map(function(p){return p.x;});
+          var xMin = Math.min.apply(null,xVals), xMax = Math.max.apply(null,xVals);
+          var xPad = (xMax - xMin) * 0.05;
+          datasets.push({
+            label: '\u00b7fit\u00b7'+(si+1),
+            data: [{x:xMin-xPad, y:lr.m*(xMin-xPad)+lr.c}, {x:xMax+xPad, y:lr.m*(xMax+xPad)+lr.c}],
+            type: 'scatter', showLine: true,
+            borderColor: clr, backgroundColor: 'transparent',
+            borderWidth: 1.8, borderDash: [8,4], pointRadius: 0,
+            fill: false, tension: 0
+          });
+        }
+        var cSign = lr.c >= 0 ? ' + ' : ' \u2212 ';
+        var lines = [];
+        if (reg.show_m)  lines.push('m  = ' + fmtN(lr.m));
+        if (reg.show_c)  lines.push('c  = ' + fmtN(lr.c));
+        if (reg.show_r2) lines.push('R\u00B2 = ' + lr.r2.toFixed(4));
+        if (reg.show_eq) lines.push('y = '+fmtN(lr.m)+'x'+cSign+fmtN(Math.abs(lr.c)));
+        if (lines.length) {
+          var entry = {lines: lines};
+          if ((g.series||[]).length > 1) { entry.header = s.label||('S'+(si+1)); entry.headerColor = clr; }
+          statsEntries.push(entry);
+        }
+      }
+    }
+  });
+
+  /* Store BEFORE chart creation so afterDraw finds data on first render */
+  _statsBoxData[String(ti)] = statsEntries;
+
+  var xci = (g.series&&g.series[0]) ? (g.series[0].x_col||0) : 0;
+  var labels = (tbl.rows||[]).map(function(row){ return String(row[xci]||''); });
+  var gTitle  = (g.title||'').trim();
+  var gXLabel = (g.xlabel||'').trim();
+  var gYLabel = (g.ylabel||'').trim();
+  var isDark  = document.documentElement.getAttribute('data-theme') === 'dark';
+
+  chartInstances[ti] = new Chart(canvas, {
+    type: isScatter ? 'scatter' : chartType,
+    data: isScatter ? {datasets:datasets} : {labels:labels, datasets:datasets},
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          display: true,
+          labels: { filter: function(item){ return !String(item.text).startsWith('\u00b7fit\u00b7'); } }
+        },
+        title: {
+          display: !!gTitle, text: gTitle,
+          font: { size: 14, weight: 'bold' }, padding: { bottom: 10 },
+          color: isDark ? '#e2e8f0' : '#0f1f3d'
+        }
+      },
+      scales: isScatter
+        ? {
+            x: { type:'linear', title:{ display:!!gXLabel, text:gXLabel, font:{size:12,weight:'600'}, color:'#334155' }},
+            y: { title:{ display:!!gYLabel, text:gYLabel, font:{size:12,weight:'600'}, color:'#334155' }}
+          }
+        : {
+            x: { title:{ display:!!gXLabel, text:gXLabel, font:{size:12,weight:'600'}, color:'#334155' }},
+            y: { beginAtZero:false, title:{ display:!!gYLabel, text:gYLabel, font:{size:12,weight:'600'}, color:'#334155' }}
+          }
+    },
+    plugins: [statsBoxPlugin]
+  });
+}
+
+function renderTbls(){
+  var c=document.getElementById('tablesContainer'); c.innerHTML='';
+  if(!tables.length){c.innerHTML='<p class="text-muted small text-center py-1 mb-0">No tables yet.</p>';saveTbls();return;}
+  tables.forEach(function(tbl,ti){
+    _ensureGraph(ti);
+    var g = tbl.graph;
+    var graphOn = g.enabled;
+    var ncols = (tbl.headers||[]).length;
+    var d=document.createElement('div'); d.className='mb-3 border rounded';
+    /* â”€â”€ table header bar â”€â”€ */
+    var fz = tbl.font_size || 'normal';
+    var latexOn = tbl.latex || false;
+    var headerHtml = '<div class="d-flex align-items-center gap-2 p-2 border-bottom rounded-top flex-wrap" style="background:var(--surface-2)">'+
+      '<input type="text" class="form-control form-control-sm" style="max-width:140px" placeholder="Table title" value="'+escH(tbl.title||'')+'" onchange="tables['+ti+'].title=this.value;saveTbls()">'+
+      '<span class="graph-badge '+(graphOn?'on':'off')+' ms-auto" onclick="toggleGraph('+ti+')">&#x1F4CA; Graph</span>'+
+      '<span class="graph-badge '+(latexOn?'on':'off')+'" onclick="toggleTblLatex('+ti+')" title="Enable raw LaTeX in cells">&#x1F9EA; LaTeX</span>'+
+      '<div class="btn-group btn-group-sm tbl-fz-group" title="PDF font size (N=normal S=small T=tiny)">'+
+        '<button type="button" class="btn btn-outline-secondary'+(fz==='normal'?' active':'')+'" onclick="setTblFz('+ti+',\'normal\')" title="Normal font size">N</button>'+
+        '<button type="button" class="btn btn-outline-secondary'+(fz==='small'?' active':'')+'" onclick="setTblFz('+ti+',\'small\')" title="Small font size">S</button>'+
+        '<button type="button" class="btn btn-outline-secondary'+(fz==='scriptsize'?' active':'')+'" onclick="setTblFz('+ti+',\'scriptsize\')" title="Tiny font size">T</button>'+
+      '</div>'+
+      '<button type="button" class="tbl-fs-btn" onclick="openTblFullscreen('+ti+')" title="Fullscreen editor"><i class="bi bi-arrows-fullscreen"></i></button>'+
+      '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="addCol('+ti+')"><i class="bi bi-plus-lg"></i> Col</button>'+
+      '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="addTblRow('+ti+')"><i class="bi bi-plus-lg"></i> Row</button>'+
+      '<button type="button" class="btn btn-sm btn-outline-danger" onclick="rmTbl('+ti+')"><i class="bi bi-trash3"></i></button></div>';
+    /* â”€â”€ table body â”€â”€ */
+    var fmtBar = _makeFmtBar();
+    var tableHtml = fmtBar + '<div class="table-responsive p-2"><table class="table table-bordered table-sm mb-0">'+
+      '<thead><tr>'+(tbl.headers||[]).map(function(h,ci){
+        return '<th><div class="d-flex gap-1"><input type="text" class="form-control form-control-sm" placeholder="Header" value="'+escH(h)+'" onfocus="_lastTblCell=this" onchange="tables['+ti+'].headers['+ci+']=this.value;renderColSelects('+ti+');saveTbls()">'+
+               '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="rmCol('+ti+','+ci+')"><i class="bi bi-x"></i></button></div></th>';
+      }).join('')+'</tr></thead><tbody>'+(tbl.rows||[]).map(function(row,ri){
+        return '<tr>'+row.map(function(cell,ci){
+          return '<td><input type="text" class="form-control form-control-sm" value="'+escH(cell)+'" onfocus="_lastTblCell=this" onchange="tables['+ti+'].rows['+ri+']['+ci+']=this.value;saveTbls();if(tables['+ti+'].graph&&tables['+ti+'].graph.enabled)updateChart('+ti+')"></td>';
+        }).join('')+'<td style="width:32px"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="rmRow('+ti+','+ri+')"><i class="bi bi-x"></i></button></td></tr>';
+      }).join('')+'</tbody></table></div>';
+    /* â”€â”€ graph config panel â”€â”€ */
+    var graphHtml = '';
+    if (graphOn) {
+      var g = tbl.graph, rg = g.regression || {};
+      var isScatterType = (g.type||'line') === 'scatter';
+      graphHtml = '<div class="graph-cfg-panel" id="graph-cfg-'+ti+'">'+
+        /* row 1: type / series / download */
+        '<div class="d-flex align-items-center gap-2 mb-2 flex-wrap">'+
+          '<small class="fw-bold" style="font-size:.72rem">Chart:</small>'+
+          '<select class="form-select form-select-sm" style="width:auto" onchange="updGraphType('+ti+',this.value)">'+
+            ['line','bar','scatter'].map(function(t){return '<option value="'+t+'"'+(t===(g.type||'line')?' selected':'')+'>'+t+'</option>';}).join('')+
+          '</select>'+
+          '<button type="button" class="btn btn-sm btn-outline-primary py-0" onclick="addSeries('+ti+')"><i class="bi bi-plus-lg"></i> Series</button>'+
+          '<button type="button" class="btn btn-sm py-0 ms-auto d-flex align-items-center gap-1" style="background:#0f1f3d;color:#e2e8f0;border:none;border-radius:6px;padding:3px 10px;font-size:.72rem;font-weight:600;cursor:pointer" onclick="downloadChart('+ti+')" title="Download publication-quality PNG (\u22652400px wide)"><i class="bi bi-download" style="font-size:.8rem"></i> PNG</button>'+
+        '</div>'+
+        /* row 2: title / x label / y label */
+        '<div class="gax-row">'+
+          '<span class="gax-label">&#9998; Title</span>'+
+          '<input class="gax-input" type="text" placeholder="Graph title\u2026" value="'+escH(g.title||'')+'\" onchange="updGraphAxis('+ti+',\'title\',this.value)">'+
+          '<span class="gax-label">X</span>'+
+          '<input class="gax-input" type="text" placeholder="X-axis label\u2026" value="'+escH(g.xlabel||'')+'\" onchange="updGraphAxis('+ti+',\'xlabel\',this.value)">'+
+          '<span class="gax-label">Y</span>'+
+          '<input class="gax-input" type="text" placeholder="Y-axis label\u2026" value="'+escH(g.ylabel||'')+'\" onchange="updGraphAxis('+ti+',\'ylabel\',this.value)">'+
+        '</div>'+
+        /* row 3: series panel */
+        '<div id="graph-series-'+ti+'"></div>'+
+        /* row 4: regression pills */
+        '<div class="d-flex align-items-center gap-2 flex-wrap py-2" style="border-top:1px dashed #bbf7d0;border-bottom:1px dashed #bbf7d0;margin-bottom:.35rem">'+
+          '<small class="fw-bold" style="font-size:.7rem;color:#065f46;font-family:var(--mono);white-space:nowrap">&#x1F4D0; fit:</small>'+
+          '<label class="reg-pill"><input type="checkbox"'+(rg.show_m?' checked':'')+' onchange="updGraphRegression('+ti+',\'show_m\',this.checked)"><span>m</span></label>'+
+          '<label class="reg-pill"><input type="checkbox"'+(rg.show_c?' checked':'')+' onchange="updGraphRegression('+ti+',\'show_c\',this.checked)"><span>c</span></label>'+
+          '<label class="reg-pill"><input type="checkbox"'+(rg.show_r2?' checked':'')+' onchange="updGraphRegression('+ti+',\'show_r2\',this.checked)"><span>R&#178;</span></label>'+
+          '<label class="reg-pill"><input type="checkbox"'+(rg.show_eq?' checked':'')+' onchange="updGraphRegression('+ti+',\'show_eq\',this.checked)"><span>y=mx+c</span></label>'+
+          (!isScatterType ? '<span style="font-size:.62rem;color:#94a3b8;font-style:italic;margin-left:3px">&#9432; fit line on scatter only</span>' : '')+
+        '</div>'+
+        '<canvas id="graph-canvas-'+ti+'" style="max-height:300px"></canvas>'+
+      '</div>';
+    }
+    d.innerHTML = headerHtml + tableHtml + graphHtml;
+    c.appendChild(d);
+    if (graphOn) { setTimeout(function(){renderSeriesPanel(ti); updateChart(ti);},0); }
+  });
+  saveTbls(); rebindFocus();
+}
+
+function renderColSelects(ti) {
+  /* Refresh series dropdowns if graph panel is open */
+  _ensureGraph(ti);
+  if (!(tables[ti].graph||{}).enabled) return;
+  renderSeriesPanel(ti);
+}
+
+function addTbl(){tables.push({title:'',headers:['Col 1','Col 2'],rows:[['',''],['','']],graph:{enabled:false,type:'line',series:[{x_col:0,y_col:1,label:'Series 1'}]}});renderTbls();}
+function rmTbl(ti){if(chartInstances[ti]){chartInstances[ti].destroy();delete chartInstances[ti];}tables.splice(ti,1);renderTbls();}
+function addCol(ti){tables[ti].headers.push('');tables[ti].rows.forEach(function(r){r.push('');});renderTbls();}
+function rmCol(ti,ci){if(tables[ti].headers.length<=1)return;tables[ti].headers.splice(ci,1);tables[ti].rows.forEach(function(r){r.splice(ci,1);});renderTbls();}
+function addTblRow(ti){tables[ti].rows.push(tables[ti].headers.map(function(){return '';}));renderTbls();}
+function rmRow(ti,ri){tables[ti].rows.splice(ri,1);renderTbls();}
+/* ═══ Procedure phases ═══════════════════════════════════════ */
+/* detect initial mode from existing data */
+var _rawProc = [];
+try { _rawProc = JSON.parse({{ ((exp.procedure_json or '[]') if exp else (form_data.get('procedure_json', '[]') if form_data is defined and form_data else '[]'))|tojson }}) || []; } catch(e){}
+var procMode = (_rawProc.length && _rawProc[0].phase_title !== undefined) ? 'phases' : 'flat';
+
+function switchProcMode(m){
+  procMode = m;
+  document.getElementById('procModeFlat').classList.toggle('active', m==='flat');
+  document.getElementById('procModePhases').classList.toggle('active', m==='phases');
+  document.getElementById('procAddStep').classList.toggle('d-none', m!=='flat');
+  document.getElementById('procAddPhase').classList.toggle('d-none', m!=='phases');
+  if(m==='flat') renderPts('proc');
+  else renderProcPhases();
+}
+
+function saveProcedure(){
+  var ptsList = document.getElementById('proc-list');
+  if(procMode === 'flat'){
+    /* collect flat steps */
+    var steps = [];
+    ptsList.querySelectorAll('input.pt-input').forEach(function(inp){
+      steps.push({text: inp.value});
+    });
+    document.getElementById('proc-json').value = JSON.stringify(steps);
+  } else {
+    /* collect phases */
+    var phases = [];
+    ptsList.querySelectorAll('.phase-card').forEach(function(card){
+      var title = card.querySelector('.phase-title-input').value;
+      var steps = [];
+      card.querySelectorAll('input.pt-input').forEach(function(inp){
+        steps.push({text: inp.value});
+      });
+      phases.push({phase_title: title, steps: steps});
+    });
+    document.getElementById('proc-json').value = JSON.stringify(phases);
+  }
+}
+
+function renderProcPhases(){
+  var el = document.getElementById('proc-list');
+  var phases = [];
+  try { phases = JSON.parse(document.getElementById('proc-json').value) || []; } catch(e){}
+  /* if current data is flat mode, convert to empty phases */
+  if(phases.length && phases[0].phase_title === undefined) phases = [];
+  if(!phases.length) phases = [{phase_title:'Phase 1', steps:[{text:''}]}];
+  el.innerHTML = '';
+  phases.forEach(function(ph, pi){
+    var phDiv = document.createElement('div');
+    phDiv.className = 'phase-card border rounded mb-2 p-2';
+    phDiv.innerHTML =
+      '<div class="d-flex align-items-center gap-2 mb-1">'+
+        '<input type="text" class="form-control form-control-sm phase-title-input" style="max-width:220px" placeholder="Phase title" value="'+escH(ph.phase_title||'')+'" oninput="updatePhaseTitle('+pi+',this.value)">'+
+        '<button type="button" class="btn btn-sm btn-outline-danger ms-auto" onclick="rmPhase('+pi+')"><i class="bi bi-trash3"></i></button>'+
+      '</div>'+
+      '<ol class="phase-steps-list ps-3 mb-1"></ol>'+
+      '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="addPhaseStep('+pi+')"><i class="bi bi-plus-lg"></i> Step</button>';
+    var ol = phDiv.querySelector('.phase-steps-list');
+    (ph.steps||[{text:''}]).forEach(function(step, si){
+      var li = document.createElement('li');
+      li.className = 'd-flex align-items-center gap-1 mb-1';
+      li.innerHTML = '<input type="text" class="form-control form-control-sm pt-input" placeholder="Step" value="'+escH(step.text||'')+'">'+
+        '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="rmPhaseStep('+pi+','+si+')"><i class="bi bi-x"></i></button>';
+      li.querySelector('input').addEventListener('input', function(){ updatePhaseStep(pi,si,this.value); });
+      ol.appendChild(li);
+    });
+    el.appendChild(phDiv);
+  });
+  saveProcedure();
+  rebindFocus();
+}
+function addPhase(){
+  var phases = [];
+  try { phases = JSON.parse(document.getElementById('proc-json').value) || []; } catch(e){}
+  if(phases.length && phases[0].phase_title === undefined) phases = [];
+  phases.push({phase_title:'Phase '+(phases.length+1), steps:[{text:''}]});
+  document.getElementById('proc-json').value = JSON.stringify(phases);
+  renderProcPhases();
+}
+function rmPhase(pi){
+  var phases = [];
+  try { phases = JSON.parse(document.getElementById('proc-json').value) || []; } catch(e){}
+  phases.splice(pi,1);
+  document.getElementById('proc-json').value = JSON.stringify(phases);
+  renderProcPhases();
+}
+function addPhaseStep(pi){
+  var phases = [];
+  try { phases = JSON.parse(document.getElementById('proc-json').value) || []; } catch(e){}
+  if(!phases[pi]) return;
+  phases[pi].steps.push({text:''});
+  document.getElementById('proc-json').value = JSON.stringify(phases);
+  renderProcPhases();
+}
+function rmPhaseStep(pi,si){
+  var phases = [];
+  try { phases = JSON.parse(document.getElementById('proc-json').value) || []; } catch(e){}
+  if(!phases[pi]) return;
+  phases[pi].steps.splice(si,1);
+  document.getElementById('proc-json').value = JSON.stringify(phases);
+  renderProcPhases();
+}
+function updatePhaseTitle(pi,v){
+  var phases = [];
+  try { phases = JSON.parse(document.getElementById('proc-json').value) || []; } catch(e){}
+  if(phases[pi]) phases[pi].phase_title = v;
+  document.getElementById('proc-json').value = JSON.stringify(phases);
+}
+function updatePhaseStep(pi,si,v){
+  var phases = [];
+  try { phases = JSON.parse(document.getElementById('proc-json').value) || []; } catch(e){}
+  if(phases[pi] && phases[pi].steps[si]) phases[pi].steps[si].text = v;
+  document.getElementById('proc-json').value = JSON.stringify(phases);
+}
+
+/* patch savePts to call saveProcedure when proc is in phases mode */
+var _origSavePts = savePts;
+savePts = function(kind){
+  if(kind === 'proc' && procMode === 'phases'){ saveProcedure(); return; }
+  _origSavePts(kind);
+};
+
+/* init proc mode UI */
+(function(){
+  document.getElementById('procModeFlat').classList.toggle('active', procMode==='flat');
+  document.getElementById('procModePhases').classList.toggle('active', procMode==='phases');
+  document.getElementById('procAddStep').classList.toggle('d-none', procMode!=='flat');
+  document.getElementById('procAddPhase').classList.toggle('d-none', procMode!=='phases');
+  if(procMode==='phases') {
+    /* Seed proc-json with server data so renderProcPhases reads it correctly */
+    document.getElementById('proc-json').value = JSON.stringify(_rawProc);
+    renderProcPhases();
+  }
+})();
+document.getElementById('procAddPhase').addEventListener('click', addPhase);
+
+document.getElementById('addTableBtn').addEventListener('click',addTbl);
+renderTbls();
+/* ═══ Formulation table builder ═════════════════════════════ */
+var formTables = [];
+try { formTables = JSON.parse({{ ((exp.formulation_tables_json or '[]') if exp else (form_data.get('formulation_tables_json', '[]') if form_data is defined and form_data else '[]'))|tojson }}) || []; } catch(e){ formTables = []; }
+function saveFormTbls(){ document.getElementById('formulationTablesJson').value = JSON.stringify(formTables); }
+function renderFormTbls(){
+  var c = document.getElementById('formTablesContainer'); c.innerHTML = '';
+  if (!formTables.length) { c.innerHTML = '<p class="text-muted small text-center py-1 mb-0">No tables yet.</p>'; saveFormTbls(); return; }
+  formTables.forEach(function(tbl, ti) {
+    var d = document.createElement('div'); d.className = 'mb-2 border rounded';
+    var fz = tbl.font_size || 'normal';
+    var latexOnF = tbl.latex || false;
+    var hdr = '<div class="d-flex align-items-center gap-2 p-2 border-bottom rounded-top flex-wrap" style="background:var(--surface-2)">'+
+      '<input type="text" class="form-control form-control-sm" style="max-width:150px" placeholder="Table title" value="'+escH(tbl.title||'')+'" onchange="formTables['+ti+'].title=this.value;saveFormTbls()">'+
+      '<span class="graph-badge '+(latexOnF?'on':'off')+' ms-auto" onclick="toggleFormTblLatex('+ti+')" title="Enable raw LaTeX in cells">&#x1F9EA; LaTeX</span>'+
+      '<div class="btn-group btn-group-sm tbl-fz-group" title="PDF font size">'+
+        '<button type="button" class="btn btn-outline-secondary'+(fz==='normal'?' active':'')+'" onclick="setFormTblFz('+ti+',\'normal\')" title="Normal font size">N</button>'+
+        '<button type="button" class="btn btn-outline-secondary'+(fz==='small'?' active':'')+'" onclick="setFormTblFz('+ti+',\'small\')" title="Small font size">S</button>'+
+        '<button type="button" class="btn btn-outline-secondary'+(fz==='scriptsize'?' active':'')+'" onclick="setFormTblFz('+ti+',\'scriptsize\')" title="Tiny font size">T</button>'+
+      '</div>'+
+      '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="addFormCol('+ti+')"><i class="bi bi-plus-lg"></i> Col</button>'+
+      '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="addFormRow('+ti+')"><i class="bi bi-plus-lg"></i> Row</button>'+
+      '<button type="button" class="btn btn-sm btn-outline-danger" onclick="rmFormTbl('+ti+')"><i class="bi bi-trash3"></i></button>'+
+    '</div>';
+    var fmtBarF = _makeFmtBar();
+    var tbody = fmtBarF + '<div class="table-responsive p-2"><table class="table table-bordered table-sm mb-0">'+
+      '<thead><tr>'+(tbl.headers||[]).map(function(h,ci){
+        return '<th><div class="d-flex gap-1"><input type="text" class="form-control form-control-sm" placeholder="Header" value="'+escH(h)+'" onfocus="_lastTblCell=this" onchange="formTables['+ti+'].headers['+ci+']=this.value;saveFormTbls()">'+
+               '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="rmFormCol('+ti+','+ci+')"><i class="bi bi-x"></i></button></div></th>';
+      }).join('')+'</tr></thead><tbody>'+(tbl.rows||[]).map(function(row,ri){
+        return '<tr>'+row.map(function(cell,ci){
+          return '<td><input type="text" class="form-control form-control-sm" value="'+escH(cell)+'" onfocus="_lastTblCell=this" onchange="formTables['+ti+'].rows['+ri+']['+ci+']=this.value;saveFormTbls()"></td>';
+        }).join('')+'<td style="width:32px"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="rmFormRow('+ti+','+ri+')"><i class="bi bi-x"></i></button></td></tr>';
+      }).join('')+'</tbody></table></div>';
+    d.innerHTML = hdr + tbody;
+    c.appendChild(d);
+  });
+  saveFormTbls(); rebindFocus();
+}
+function addFormTbl(){ formTables.push({title:'',headers:['Col 1','Col 2'],rows:[['',''],['','']]}); renderFormTbls(); }
+function rmFormTbl(ti){ formTables.splice(ti,1); renderFormTbls(); }
+function addFormCol(ti){ formTables[ti].headers.push(''); formTables[ti].rows.forEach(function(r){r.push('');}); renderFormTbls(); }
+function rmFormCol(ti,ci){ if(formTables[ti].headers.length<=1)return; formTables[ti].headers.splice(ci,1); formTables[ti].rows.forEach(function(r){r.splice(ci,1);}); renderFormTbls(); }
+function addFormRow(ti){ formTables[ti].rows.push(formTables[ti].headers.map(function(){return '';})); renderFormTbls(); }
+function rmFormRow(ti,ri){ formTables[ti].rows.splice(ri,1); renderFormTbls(); }
+function setFormTblFz(ti,fz){ formTables[ti].font_size=fz; renderFormTbls(); }
+function toggleFormTblLatex(ti){ formTables[ti].latex = !formTables[ti].latex; saveFormTbls(); renderFormTbls(); }
+document.getElementById('addFormTableBtn').addEventListener('click', addFormTbl);
+renderFormTbls();
+
+/* ═══ Table font-size & fullscreen ══════════════════════════ */
+function setTblFz(ti, fz){ tables[ti].font_size = fz; saveTbls(); renderTbls(); }
+function toggleTblLatex(ti){ tables[ti].latex = !tables[ti].latex; saveTbls(); renderTbls(); }
+var _lastTblCell = null;
+function applyTblFmt(prefix, suffix) {
+  var input = _lastTblCell;
+  if (!input) return;
+  var s = input.selectionStart, e = input.selectionEnd;
+  var v = input.value, sel = v.substring(s, e);
+  var inner = sel || 'text';
+  input.value = v.substring(0, s) + prefix + inner + suffix + v.substring(e);
+  input.selectionStart = s + prefix.length;
+  input.selectionEnd = s + prefix.length + inner.length;
+  input.dispatchEvent(new Event('input', {bubbles: true}));
+  input.dispatchEvent(new Event('change', {bubbles: true}));
+  input.focus();
+}
+function _makeFmtBar() {
+  var b = '\\\\\\\\';
+  var q = "\\'";
+  return '<div class="d-flex align-items-center gap-1 px-2 py-1 border-bottom flex-wrap">'+
+    '<small class="text-muted me-1" style="font-size:.68rem">Format:</small>'+
+    '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onmousedown="event.preventDefault()" onclick="applyTblFmt('+q+b+'textbf{'+q+','+q+'}'+q+')"><b>B</b></button>'+
+    '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onmousedown="event.preventDefault()" onclick="applyTblFmt('+q+b+'textit{'+q+','+q+'}'+q+')"><i>I</i></button>'+
+    '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onmousedown="event.preventDefault()" onclick="applyTblFmt('+q+b+'textsuperscript{'+q+','+q+'}'+q+')">x<sup>2</sup></button>'+
+    '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onmousedown="event.preventDefault()" onclick="applyTblFmt('+q+b+'textsubscript{'+q+','+q+'}'+q+')">x<sub>2</sub></button>'+
+  '</div>';
+}
+
+var _fsTi = -1;
+function openTblFullscreen(ti){
+  _fsTi = ti;
+  document.getElementById('tblFsTitle').textContent = 'Edit Table ' + (ti+1);
+  renderTblFullscreen();
+  var modal = new bootstrap.Modal(document.getElementById('tblFsModal'));
+  modal.show();
+}
+function onTblFsClose(){
+  renderTbls();
+  _fsTi = -1;
+}
+function renderTblFullscreen(){
+  if(_fsTi < 0 || !tables[_fsTi]) return;
+  var ti = _fsTi, tbl = tables[ti];
+  var fz = tbl.font_size || 'normal';
+  var body = document.getElementById('tblFsBody');
+  /* Formatting toolbar */
+  var fmtHtml = _makeFmtBar();
+  /* Header controls */
+  var html = fmtHtml + '<div class="d-flex align-items-center gap-2 mb-2 flex-wrap">'+
+    '<input type="text" class="form-control form-control-sm" style="max-width:220px" placeholder="Table title" value="'+escH(tbl.title||'')+'" oninput="tables[_fsTi].title=this.value;saveTbls()">'+
+    '<small class="text-muted ms-1" style="font-size:.72rem;">PDF font:</small>'+
+    '<div class="btn-group btn-group-sm tbl-fz-group">'+
+      '<button type="button" class="btn btn-outline-secondary'+(fz==='normal'?' active':'')+'" onclick="tables[_fsTi].font_size=\'normal\';saveTbls();renderTblFullscreen()">Normal</button>'+
+      '<button type="button" class="btn btn-outline-secondary'+(fz==='small'?' active':'')+'" onclick="tables[_fsTi].font_size=\'small\';saveTbls();renderTblFullscreen()">Small</button>'+
+      '<button type="button" class="btn btn-outline-secondary'+(fz==='scriptsize'?' active':'')+'" onclick="tables[_fsTi].font_size=\'scriptsize\';saveTbls();renderTblFullscreen()">Tiny</button>'+
+    '</div>'+
+    '<button type="button" class="btn btn-sm btn-outline-secondary ms-auto" onclick="addColFs()"><i class="bi bi-plus-lg"></i> Col</button>'+
+    '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="addRowFs()"><i class="bi bi-plus-lg"></i> Row</button>'+
+  '</div>';
+  /* Table */
+  html += '<div class="table-responsive"><table class="table table-bordered table-sm mb-0">';
+  html += '<thead><tr>' + (tbl.headers||[]).map(function(h,ci){
+    return '<th style="min-width:130px"><div class="d-flex gap-1">'+
+      '<input type="text" class="form-control form-control-sm" placeholder="Header" value="'+escH(h)+'" onfocus="_lastTblCell=this" oninput="tables[_fsTi].headers['+ci+']=this.value;saveTbls()">'+
+      '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 flex-shrink-0" onclick="rmColFs('+ci+')"><i class="bi bi-x"></i></button>'+
+    '</div></th>';
+  }).join('') + '</tr></thead><tbody>';
+  (tbl.rows||[]).forEach(function(row,ri){
+    html += '<tr>'+row.map(function(cell,ci){
+      return '<td style="min-width:130px"><input type="text" class="form-control form-control-sm" value="'+escH(cell)+'" onfocus="_lastTblCell=this" oninput="tables[_fsTi].rows['+ri+']['+ci+']=this.value;saveTbls()"></td>';
+    }).join('');
+    html += '<td style="width:36px"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="rmRowFs('+ri+')"><i class="bi bi-x"></i></button></td></tr>';
+  });
+  html += '</tbody></table></div>';
+  body.innerHTML = html;
+  rebindFocus();
+}
+function addColFs(){ if(_fsTi<0)return; tables[_fsTi].headers.push(''); tables[_fsTi].rows.forEach(function(r){r.push('');}); saveTbls(); renderTblFullscreen(); }
+function rmColFs(ci){ if(_fsTi<0)return; rmCol(_fsTi,ci); renderTblFullscreen(); }
+function addRowFs(){ if(_fsTi<0)return; addTblRow(_fsTi); renderTblFullscreen(); }
+function rmRowFs(ri){ if(_fsTi<0)return; rmRow(_fsTi,ri); renderTblFullscreen(); }
+
+
+/* â•â•â• Point-list builder (procedure + observation) â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+function loadPts(k){
+  var rp={{ ((exp.procedure_json or '[]') if exp else (form_data.get('procedure_json', '[]') if form_data is defined and form_data else '[]'))|tojson }};
+  var ro={{ ((exp.observation_json or '[]') if exp else (form_data.get('observation_json', '[]') if form_data is defined and form_data else '[]'))|tojson }};
+  try{return JSON.parse(k==='proc'?rp:ro)||[];}catch(e){return [];}
+}
+var procPts=loadPts('proc'), obsPts=loadPts('obs');
+function savePts(k){var el=document.getElementById(k+'-json');if(el)el.value=JSON.stringify(k==='proc'?procPts:obsPts);}
+function renderPts(k){
+  /* When phases mode is active, phase cards are managed by renderProcPhases */
+  if (k === 'proc' && typeof procMode !== 'undefined' && procMode === 'phases') { renderProcPhases(); return; }
+  var pts=k==='proc'?procPts:obsPts, list=document.getElementById(k+'-list');
+  if(!list)return; list.innerHTML='';
+  if(!pts.length){list.innerHTML='<p class="text-muted small py-1 mb-0">No points yet.</p>';savePts(k);return;}
+  pts.forEach(function(pt,i){
+    var r=document.createElement('div'); r.className='point-row d-flex align-items-center gap-2 mb-2';
+    r.innerHTML='<span class="point-num">'+(i+1)+'</span>'+
+      '<input type="text" class="form-control form-control-sm flex-fill" placeholder="Enter point…" value="'+escH(pt.text||'')+'" oninput="updPt(\''+k+'\','+i+',\'text\',this.value)">'+
+      (k==='obs'?'<div class="d-flex align-items-center gap-1 flex-shrink-0"><small class="text-muted" style="white-space:nowrap;font-size:.71rem;">Lines</small>'+
+        '<input type="number" class="form-control form-control-sm" style="width:50px" min="0" max="20" value="'+(pt.blanks||0)+'" oninput="updPt(\'obs\','+i+',\'blanks\',parseInt(this.value)||0)"></div>':'')+
+      '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 flex-shrink-0" onclick="rmPt(\''+k+'\','+i+')"><i class="bi bi-x-lg"></i></button>';
+    list.appendChild(r);
+  });
+  savePts(k); rebindFocus();
+}
+function addPt(k){var pts=k==='proc'?procPts:obsPts;pts.push(k==='obs'?{text:'',blanks:0}:{text:''});renderPts(k);var rows=document.querySelectorAll('#'+k+'-list .point-row');if(rows.length)rows[rows.length-1].querySelector('input[type=text]').focus();}
+function rmPt(k,i){(k==='proc'?procPts:obsPts).splice(i,1);renderPts(k);}
+function updPt(k,i,f,v){(k==='proc'?procPts:obsPts)[i][f]=v;savePts(k);}
+renderPts('proc'); renderPts('obs');
+
+/* â•â•â• Study questions builder â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+var sqPts=[];
+try{sqPts=JSON.parse({{ ((exp.study_questions_json or '[]') if exp else (form_data.get('study_questions_json', '[]') if form_data is defined and form_data else '[]'))|tojson }})||[];}catch(e){sqPts=[];}
+function saveSQ(){var el=document.getElementById('sq-json');if(el)el.value=JSON.stringify(sqPts);}
+function renderSQ(){
+  var list=document.getElementById('sq-list'); if(!list)return; list.innerHTML='';
+  if(!sqPts.length){list.innerHTML='<p class="text-muted small py-1 mb-0">No questions yet.</p>';saveSQ();return;}
+  sqPts.forEach(function(pt,i){
+    var r=document.createElement('div'); r.className='point-row d-flex align-items-center gap-2 mb-2';
+    r.innerHTML='<span class="point-num">'+(i+1)+'</span>'+
+      '<input type="text" class="form-control form-control-sm flex-fill" placeholder="Enter question…" value="'+escH(pt.text||'')+'" oninput="sqPts['+i+'].text=this.value;saveSQ()">'+
+      '<div class="d-flex align-items-center gap-1 flex-shrink-0"><small class="text-muted" style="white-space:nowrap;font-size:.71rem;">Ans lines</small>'+
+      '<input type="number" class="form-control form-control-sm" style="width:50px" min="0" max="20" value="'+(pt.blanks||3)+'" oninput="sqPts['+i+'].blanks=parseInt(this.value)||0;saveSQ()"></div>'+
+      '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 flex-shrink-0" onclick="sqPts.splice('+i+',1);renderSQ()"><i class="bi bi-x-lg"></i></button>';
+    list.appendChild(r);
+  });
+  saveSQ(); rebindFocus();
+}
+function addSQ(){sqPts.push({text:'',blanks:3});renderSQ();var rows=document.querySelectorAll('#sq-list .point-row');if(rows.length)rows[rows.length-1].querySelector('input[type=text]').focus();}
+renderSQ();
+</script>
+{% endblock %}
+
+
+

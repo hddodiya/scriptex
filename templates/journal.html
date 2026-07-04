@@ -1,0 +1,638 @@
+{% extends "base.html" %}
+
+{% block title %}{{ journal.title }} — Scriptex{% endblock %}
+
+{% block content %}
+
+{# ── Page header ── #}
+<div class="mb-4">
+
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-2 small">
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('journals.index') }}">Home</a>
+      </li>
+      <li class="breadcrumb-item active">{{ journal.title }}</li>
+    </ol>
+  </nav>
+
+  {# Title row + action buttons #}
+  <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap mb-2">
+    <h4 class="fw-bold mb-0" style="color:var(--navy)">{{ journal.title }}</h4>
+
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <a href="{{ url_for('experiments.experiment_form', journal_id=journal.id) }}"
+         class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg me-1"></i>Add Experiment
+      </a>
+      {% if current_user.is_teacher %}
+      <a href="{{ url_for('csv_io.download_sample', journal_id=journal.id) }}"
+         class="btn btn-outline-secondary btn-sm"
+         title="Download a pre-filled sample CSV you can edit and re-upload">
+        <i class="bi bi-filetype-csv me-1"></i>Sample CSV
+      </a>
+      <button class="btn btn-outline-secondary btn-sm"
+              data-bs-toggle="modal" data-bs-target="#csvUploadModal"
+              title="Bulk-import experiments from a CSV file">
+        <i class="bi bi-upload me-1"></i>Import CSV
+      </button>
+      <a href="{{ url_for('csv_io.export_experiments', journal_id=journal.id) }}"
+         class="btn btn-outline-secondary btn-sm"
+         title="Download all experiments in this journal as a CSV file">
+        <i class="bi bi-download me-1"></i>Export CSV
+      </a>
+      {% endif %}
+      <a href="{{ url_for('pdf.preview', id=journal.id) }}"
+         target="_blank" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-file-earmark-pdf me-1"></i>Preview PDF
+      </a>
+      <a href="{{ url_for('pdf.export', id=journal.id) }}"
+         class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-download me-1"></i>Download PDF
+      </a>
+      {% if is_owner and current_user.is_teacher %}
+      <form method="POST"
+            action="{{ url_for('journals.delete', id=journal.id) }}"
+            id="deleteJournalForm" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-danger btn-sm"
+                onclick="return confirm('Delete journal {{ journal.title|e }} and all its experiments? This cannot be undone.')">
+          <i class="bi bi-trash3 me-1"></i>Delete Journal
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Meta row: badges #}
+  <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+    <span class="badge program-badge">{{ journal.subject.semester.program.name }}</span>
+    <span class="badge semester-badge">Semester {{ journal.subject.semester.number }}</span>
+    <span class="badge subject-badge">
+      {{ journal.subject.name }}
+      {% if journal.subject.code %}({{ journal.subject.code }}){% endif %}
+    </span>
+  </div>
+
+  {# Collaborators row #}
+  {% if is_owner %}
+  <div class="d-flex align-items-center flex-wrap gap-2">
+    <div class="collab-inline-row">
+      <span class="collab-label"><i class="bi bi-people-fill me-1"></i>Shared with</span>
+
+      {% for c in collaborators %}
+      <span class="collab-chip"
+            title="{{ c.user.username }}{% if c.added_at %} &middot; added {{ c.added_at.strftime('%d %b %Y') }}{% endif %}">
+        <span class="collab-avatar">{{ c.user.username[0].upper() }}</span>
+        <span class="chip-name">{{ c.user.username }}</span>
+        <form method="POST"
+              action="{{ url_for('journals.remove_collaborator', id=journal.id, user_id=c.user_id) }}"
+              class="d-inline"
+              onsubmit="return confirm('Remove {{ c.user.username|e }} from this journal?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="chip-remove" title="Remove {{ c.user.username|e }}">
+            <i class="bi bi-x"></i>
+          </button>
+        </form>
+      </span>
+      {% endfor %}
+
+      {% if not collaborators %}
+      <span class="collab-hint">Only you can see this</span>
+      {% endif %}
+
+      <button class="collab-add-chip" type="button"
+              data-bs-toggle="modal" data-bs-target="#inviteModal"
+              title="Invite a collaborator">
+        <i class="bi bi-person-plus" style="font-size:.75rem;"></i> Invite
+      </button>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+{# ── Experiment list ── #}
+{% if experiments %}
+<div class="card shadow-sm">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <span>
+      <i class="bi bi-list-ol me-2"></i>Experiments
+      <span class="badge bg-secondary ms-1">{{ experiments|length }}</span>
+    </span>
+    <small class="text-muted d-none d-md-inline">
+      <i class="bi bi-grip-vertical me-1"></i>Drag rows to reorder
+    </small>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th style="width:36px"></th>
+            <th style="width:70px">No.</th>
+            <th>Title</th>
+            <th class="d-none d-md-table-cell" style="width:120px">Date</th>
+            <th style="width:160px" class="text-end pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="expTableBody">
+          {% for exp in experiments %}
+          <tr class="exp-row" draggable="true" data-id="{{ exp.id }}">
+            <td class="drag-handle text-muted ps-3">
+              <i class="bi bi-grip-vertical"></i>
+            </td>
+            <td class="font-mono text-muted">
+              {{ exp.experiment_number or exp.order_index }}
+            </td>
+            <td>
+              <span class="fw-medium">{{ exp.experiment_title or '(Untitled)' }}</span>
+            </td>
+            <td class="d-none d-md-table-cell text-muted small">
+              {{ exp.date or '—' }}
+            </td>
+            <td class="pe-3">
+              <div class="d-flex justify-content-end align-items-center gap-1 flex-nowrap">
+                <a href="{{ url_for('experiments.experiment_form', journal_id=journal.id, exp_id=exp.id) }}"
+                   class="btn btn-sm btn-outline-primary" title="Edit">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <a href="{{ url_for('pdf.export_experiment', id=exp.id) }}"
+                   class="btn btn-sm btn-outline-secondary" title="Download Practical PDF">
+                  <i class="bi bi-file-earmark-pdf"></i>
+                </a>
+                <button class="btn btn-sm btn-outline-secondary"
+                        data-bs-toggle="modal"
+                        data-bs-target="#copyModal{{ exp.id }}"
+                        title="Copy to another journal">
+                  <i class="bi bi-files"></i>
+                </button>
+                {% if current_user.is_teacher %}
+                <form method="POST"
+                      action="{{ url_for('experiments.delete', id=exp.id) }}"
+                      style="display:contents">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"
+                          onclick="return confirm('Delete experiment {{ exp.experiment_title|e }}?')">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{# ── Copy modals (outside table; one per experiment) ── #}
+{% for exp in experiments %}
+<div class="modal fade" id="copyModal{{ exp.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content"
+         style="border-radius:var(--radius); border:1px solid var(--border);
+                background:var(--surface); color:var(--text);">
+      <form method="POST" action="{{ url_for('experiments.copy', id=exp.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="modal-header"
+             style="background:var(--navy); color:#fff;
+                    border-radius:calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+                    border-bottom:none;">
+          <h6 class="modal-title fw-bold d-flex align-items-center gap-2">
+            <i class="bi bi-files"></i> Copy Experiment
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"
+                  style="filter:invert(1) brightness(2);"></button>
+        </div>
+
+        <div class="modal-body" style="padding:1.25rem 1.5rem;">
+          <p class="mb-3">
+            Copying <strong>{{ exp.experiment_title or '(Untitled)' }}</strong>.<br>
+            <small class="text-muted">Images are not copied to prevent shared file references.</small>
+          </p>
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="target_journal_{{ exp.id }}">
+              Destination journal
+            </label>
+            <select name="target_journal_id"
+                    id="target_journal_{{ exp.id }}"
+                    class="form-select" required>
+              <option value="" disabled selected>Choose a journal…</option>
+              {% for j in user_journals %}
+              <option value="{{ j.id }}">
+                {{ j.title }}{% if j.id == journal.id %} (this journal){% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="border-top:1px solid var(--border);">
+          <button type="button" class="btn btn-outline-secondary btn-sm"
+                  data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">
+            <i class="bi bi-files me-1"></i>Copy Experiment
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% else %}
+{# ── Empty state ── #}
+<div class="text-center py-5 text-muted">
+  <i class="bi bi-clipboard2-x fs-1 opacity-25"></i>
+  <p class="mt-3 mb-3">No experiments yet.</p>
+  <div class="d-flex gap-2 justify-content-center flex-wrap">
+    <a href="{{ url_for('experiments.experiment_form', journal_id=journal.id) }}"
+       class="btn btn-primary">
+      <i class="bi bi-plus-lg me-1"></i>Add First Experiment
+    </a>
+    {% if current_user.is_teacher %}
+    <button class="btn btn-outline-secondary"
+            data-bs-toggle="modal" data-bs-target="#csvUploadModal">
+      <i class="bi bi-upload me-1"></i>Import from CSV
+    </button>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+
+{# ══════════════════════════════════════════════════════════════
+   CSV Import Modal
+══════════════════════════════════════════════════════════════ #}
+<div class="modal fade" id="csvUploadModal" tabindex="-1"
+     aria-labelledby="csvUploadLabel" aria-modal="true" role="dialog">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content"
+         style="border-radius:var(--radius); border:1px solid var(--border);
+                background:var(--surface); color:var(--text);">
+
+      <div class="modal-header"
+           style="background:var(--navy); color:#fff;
+                  border-radius:calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+                  border-bottom:none;">
+        <h6 class="modal-title fw-bold d-flex align-items-center gap-2"
+            id="csvUploadLabel">
+          <i class="bi bi-filetype-csv"></i> Import Experiments from CSV
+        </h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                style="filter:invert(1) brightness(2);"></button>
+      </div>
+
+      <div class="modal-body" style="padding:1.25rem 1.5rem;">
+
+        {# How-to banner #}
+        <div class="mb-3 p-3 rounded"
+             style="background:var(--accent-dim); font-size:.83rem; line-height:1.6;">
+          <p class="mb-1 fw-semibold" style="color:var(--accent);">
+            <i class="bi bi-info-circle me-1"></i>How to use
+          </p>
+          <ol class="mb-0 ps-3" style="color:var(--text);">
+            <li>
+              Download the
+              <a href="{{ url_for('csv_io.download_sample', journal_id=journal.id) }}"
+                 class="fw-semibold">sample CSV</a>
+              to see the correct column format.
+            </li>
+            <li>Fill in your experiment data — one row per experiment.</li>
+            <li>Upload the completed file here. Existing experiments are not affected.</li>
+          </ol>
+        </div>
+
+        {# Column reference (collapsible) #}
+        <details class="mb-3">
+          <summary class="fw-semibold mb-1"
+                   style="cursor:pointer; color:var(--text-muted); font-size:.8rem;">
+            Column reference
+          </summary>
+          <div class="mt-2 p-2 rounded"
+               style="background:var(--bg); font-size:.78rem; line-height:1.8;">
+            <div>
+              <span class="badge bg-danger me-1">required</span>
+              <code>experiment_number</code>, <code>experiment_title</code>
+            </div>
+            <div class="mt-1">
+              <span class="badge bg-secondary me-1">text</span>
+              <code>date</code>, <code>aim</code>, <code>requirements</code>,
+              <code>theory</code>, <code>procedure</code>, <code>observation_text</code>,
+              <code>calculation</code>, <code>result</code>, <code>conclusion</code>
+            </div>
+            <div class="mt-1">
+              <span class="badge me-1"
+                    style="background:var(--teal-dim);color:var(--teal);">yes/no</span>
+              <code>include_theory</code>, <code>include_observation</code>,
+              <code>include_calculation</code>, <code>include_conclusion</code>,
+              <code>include_study_questions</code>, <code>include_references</code>
+            </div>
+            <div class="mt-1">
+              <span class="badge me-1"
+                    style="background:#fef3c7;color:#92400e;">integer</span>
+              <code>result_lines</code>, <code>conclusion_lines</code>,
+              <code>reference_lines</code>, <code>calc_extra_pages</code>
+            </div>
+          </div>
+        </details>
+
+        {# Upload form #}
+        <form method="POST"
+              action="{{ url_for('csv_io.upload_csv', journal_id=journal.id) }}"
+              enctype="multipart/form-data"
+              id="csvUploadForm">
+
+          <div class="mb-3">
+            <label class="form-label" for="csv_file">Select CSV file</label>
+            <input type="file" class="form-control" id="csv_file"
+                   name="csv_file" accept=".csv" required
+                   onchange="updateCsvLabel(this)">
+            <div class="form-text" style="font-size:.75rem; color:var(--text-muted);">
+              Accepted: <code>.csv</code> &nbsp;|&nbsp;
+              Encoding: UTF-8 &nbsp;|&nbsp;
+              Max: 10 MB
+            </div>
+          </div>
+
+          {# Filename preview once file is picked #}
+          <div id="csvFileInfo"
+               class="d-none mb-3 p-2 rounded"
+               style="background:var(--teal-dim); font-size:.8rem; color:var(--teal);">
+            <i class="bi bi-file-earmark-check me-1"></i>
+            <span id="csvFileName"></span>
+          </div>
+
+          <div class="d-flex gap-2 justify-content-end">
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                    data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-sm btn-primary" id="csvSubmitBtn">
+              <i class="bi bi-upload me-1"></i>Import
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{# ══════════════════════════════════════════════════════════════
+   Collaborator chip styles  (owner-only)
+══════════════════════════════════════════════════════════════ #}
+{% if is_owner %}
+<style>
+  .meta-sep {
+    color: var(--border); font-size: 1rem;
+    padding: 0 6px; user-select: none;
+  }
+  .collab-inline-row {
+    display: inline-flex; align-items: center;
+    flex-wrap: wrap; gap: 6px;
+  }
+  .collab-hint  { font-size: .72rem; color: var(--text-muted); font-style: italic; }
+  .collab-label {
+    font-size: .72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .07em;
+    color: var(--text-muted); white-space: nowrap;
+  }
+  .collab-chip {
+    position: relative; display: inline-flex;
+    align-items: center; gap: 5px;
+    padding: 3px 10px 3px 4px;
+    background: var(--accent-dim); border: 1px solid transparent;
+    border-radius: 99px; font-size: .78rem; font-weight: 600;
+    color: var(--accent); cursor: default; white-space: nowrap; max-width: 160px;
+    transition: background .15s, border-color .15s, padding-right .15s;
+  }
+  .collab-chip:hover {
+    background: var(--red-dim); border-color: rgba(239,68,68,.3);
+    color: #dc2626; padding-right: 26px;
+  }
+  .collab-chip:hover .collab-avatar { background: #dc2626; }
+  .collab-chip:hover .chip-name     { text-decoration: line-through; opacity: .7; }
+  .collab-chip:hover .chip-remove   { opacity: 1; pointer-events: all; }
+  .collab-avatar {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    font-size: .65rem; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: background .15s;
+  }
+  .chip-name { overflow: hidden; text-overflow: ellipsis; transition: opacity .15s; }
+  .chip-remove {
+    position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+    opacity: 0; pointer-events: none;
+    background: none; border: none; padding: 0;
+    color: #dc2626; font-size: .85rem; line-height: 1;
+    cursor: pointer; transition: opacity .15s;
+  }
+  .collab-add-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px 3px 6px;
+    background: transparent; border: 1.5px dashed var(--border);
+    border-radius: 99px; font-size: .78rem; font-weight: 600;
+    color: var(--text-muted); cursor: pointer; white-space: nowrap; line-height: 1;
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  .collab-add-chip:hover {
+    border-color: var(--accent); color: var(--accent); background: var(--accent-dim);
+  }
+
+  /* Invite modal tweaks */
+  #inviteModal .modal-header {
+    background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+    border-bottom: 1px solid var(--border);
+  }
+  #inviteModal .invite-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent) 0%, #2563eb 100%);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 1.1rem; flex-shrink: 0;
+    box-shadow: 0 3px 8px rgba(59,130,246,.3);
+  }
+  #inviteModal .modal-title { font-weight: 700; font-size: 1rem; }
+  #inviteModal .invite-input {
+    border-radius: 10px;
+    padding: .6rem 1rem;
+    font-size: .9rem;
+    border: 1.5px solid var(--border);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  #inviteModal .invite-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59,130,246,.15);
+    outline: none;
+  }
+  #inviteModal .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+</style>
+
+{# ── Invite modal ── #}
+<div class="modal fade" id="inviteModal" tabindex="-1" aria-labelledby="inviteModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header gap-3 align-items-start">
+        <div class="invite-icon"><i class="bi bi-person-plus-fill"></i></div>
+        <div>
+          <div class="modal-title" id="inviteModalLabel">Invite collaborator</div>
+          <div style="font-size:.78rem; color:var(--text-muted)">{{ journal.title }}</div>
+        </div>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        {# Current collaborators list #}
+        {% if collaborators %}
+        <div class="mb-3">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span style="font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted)">
+              <i class="bi bi-people-fill me-1"></i>Currently shared with
+            </span>
+          </div>
+          <div class="chip-list">
+            {% for c in collaborators %}
+            <span class="collab-chip"
+                  title="{{ c.user.username }}{% if c.added_at %} &middot; added {{ c.added_at.strftime('%d %b %Y') }}{% endif %}">
+              <span class="collab-avatar">{{ c.user.username[0].upper() }}</span>
+              <span class="chip-name">{{ c.user.username }}</span>
+              <form method="POST"
+                    action="{{ url_for('journals.remove_collaborator', id=journal.id, user_id=c.user_id) }}"
+                    class="d-inline"
+                    onsubmit="return confirm('Remove {{ c.user.username|e }} from this journal?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="chip-remove" title="Remove {{ c.user.username|e }}">
+                  <i class="bi bi-x"></i>
+                </button>
+              </form>
+            </span>
+            {% endfor %}
+          </div>
+          <hr class="my-3">
+        </div>
+        {% endif %}
+
+        {# Invite form #}
+        <form method="POST"
+              action="{{ url_for('journals.add_collaborator', id=journal.id) }}"
+              id="collabInlineForm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="form-label" style="font-size:.78rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em">
+            Add by email address
+          </label>
+          <div class="input-group">
+            <span class="input-group-text" style="background:var(--input-bg); border-color:var(--border)">
+              <i class="bi bi-envelope text-muted"></i>
+            </span>
+            <input type="email"
+                   class="form-control invite-input"
+                   id="collabUsernameInput"
+                   name="collaborator_email"
+                   placeholder="student@college.edu"
+                   autocomplete="email"
+                   autocapitalize="none"
+                   required>
+          </div>
+          <div class="mt-3 d-flex gap-2 justify-content-end">
+            <button type="button" class="btn btn-outline-secondary btn-sm"
+                    data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary btn-sm">
+              <i class="bi bi-person-plus me-1"></i>Send Invite
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+/* ── Drag-and-drop reorder ───────────────────────────────── */
+var tbody      = document.getElementById('expTableBody');
+var reorderUrl = '{{ url_for("journals.reorder_experiments", id=journal.id) }}';
+var dragSrc    = null;
+
+if (tbody) {
+  tbody.addEventListener('dragstart', function(e) {
+    dragSrc = e.target.closest('tr');
+    if (dragSrc) dragSrc.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  });
+
+  tbody.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    var row = e.target.closest('tr');
+    if (!row || row === dragSrc) return;
+    tbody.querySelectorAll('tr').forEach(function(r) {
+      r.classList.remove('drag-over');
+    });
+    row.classList.add('drag-over');
+    var rect         = row.getBoundingClientRect();
+    var insertBefore = e.clientY < rect.top + rect.height / 2;
+    if (insertBefore) {
+      tbody.insertBefore(dragSrc, row);
+    } else {
+      row.after(dragSrc);
+    }
+  });
+
+  tbody.addEventListener('dragleave', function(e) {
+    var row = e.target.closest('tr');
+    if (row) row.classList.remove('drag-over');
+  });
+
+  tbody.addEventListener('dragend', async function() {
+    tbody.querySelectorAll('tr').forEach(function(r) {
+      r.classList.remove('dragging', 'drag-over');
+    });
+    var ids = Array.from(tbody.querySelectorAll('tr[data-id]'))
+                   .map(function(r) { return parseInt(r.dataset.id); });
+    try {
+      var csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+      var res = await fetch(reorderUrl, {
+        method : 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken},
+        body   : JSON.stringify({order: ids})
+      });
+      if (!res.ok) console.error('Reorder failed', await res.text());
+    } catch (err) {
+      console.error('Reorder error', err);
+    }
+    dragSrc = null;
+  });
+}
+
+/* ── CSV upload helpers ──────────────────────────────────── */
+function updateCsvLabel(input) {
+  var info     = document.getElementById('csvFileInfo');
+  var nameSpan = document.getElementById('csvFileName');
+  if (input.files && input.files.length > 0) {
+    nameSpan.textContent = input.files[0].name;
+    info.classList.remove('d-none');
+  } else {
+    info.classList.add('d-none');
+  }
+}
+
+var csvForm = document.getElementById('csvUploadForm');
+if (csvForm) {
+  csvForm.addEventListener('submit', function() {
+    var btn = document.getElementById('csvSubmitBtn');
+    btn.disabled  = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Importing...';
+  });
+}
+</script>
+{% endblock %}

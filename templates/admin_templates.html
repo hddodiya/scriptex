@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+
+{% block title %}Journal Templates — Admin{% endblock %}
+
+{% block head %}
+<style>
+  .admin-header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: .75rem; margin-bottom: 1.5rem;
+  }
+  .admin-badge {
+    display: inline-flex; align-items: center; gap: .4rem;
+    font-size: .68rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+    background: #7c3aed22; color: #7c3aed; border: 1.5px solid #7c3aed44;
+    border-radius: 99px; padding: .25rem .7rem;
+  }
+  [data-theme="dark"] .admin-badge { background: rgba(124,58,237,.15); color: #a78bfa; border-color: rgba(167,139,250,.3); }
+  .tmpl-table th { font-size: .71rem; letter-spacing: .07em; text-transform: uppercase; }
+  .tmpl-table td { vertical-align: middle; font-size: .875rem; }
+  .toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: .5rem;
+  }
+  .tog-check {
+    display: flex; align-items: center; gap: .5rem;
+    background: var(--surface-2); border: 1.5px solid var(--border);
+    border-radius: 8px; padding: .4rem .7rem;
+    cursor: pointer; transition: border-color .12s, background .12s;
+    font-size: .83rem; font-weight: 500;
+  }
+  .tog-check:has(input:checked) {
+    border-color: var(--teal); background: var(--teal-dim);
+  }
+  [data-theme="dark"] .tog-check:has(input:checked) {
+    border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.10);
+  }
+  .tog-check input { width: 15px; height: 15px; cursor: pointer; accent-color: var(--teal); }
+  .section-label {
+    font-size: .68rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .09em; color: var(--text-muted); margin: 1.1rem 0 .5rem;
+    border-bottom: 1.5px solid var(--border); padding-bottom: .3rem;
+  }
+  .prog-badge {
+    display: inline-flex; align-items: center;
+    background: var(--accent-dim); color: var(--accent);
+    padding: .2rem .6rem; border-radius: 99px;
+    font-size: .72rem; font-weight: 700;
+  }
+  [data-theme="light"] .prog-badge { color: #1d4ed8; }
+  .no-prog { font-size: .78rem; color: var(--text-muted); font-style: italic; }
+  .tog-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--teal); flex-shrink: 0;
+  }
+  .tog-dot.off { background: var(--border); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-header">
+  <div>
+    <div class="admin-badge mb-2"><i class="bi bi-shield-lock-fill"></i> Admin Panel</div>
+    <h4 class="fw-bold mb-0" style="color:var(--navy)">
+      <i class="bi bi-layout-text-window-reverse me-2"></i>Journal Templates
+    </h4>
+    <p class="text-muted small mb-0">
+      Define default experiment section settings per program.
+      Teachers and students cannot access this area.
+    </p>
+  </div>
+  <button class="btn btn-primary btn-sm d-flex align-items-center gap-1"
+          data-bs-toggle="offcanvas" data-bs-target="#newTemplateCanvas">
+    <i class="bi bi-plus-lg"></i> New Template
+  </button>
+</div>
+
+{# ── Template list ── #}
+{% if templates %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <span><i class="bi bi-layout-text-window-reverse me-2"></i>All Templates
+      <span class="badge bg-secondary ms-1">{{ templates | length }}</span>
+    </span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 tmpl-table">
+      <thead>
+        <tr>
+          <th class="ps-3">Name</th>
+          <th>Program</th>
+          <th class="d-none d-md-table-cell">Sections On</th>
+          <th class="d-none d-lg-table-cell">Description</th>
+          <th class="pe-3 text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in templates %}
+        {% set on_count = [
+          t.include_theory, t.include_observation, t.include_calculation,
+          t.include_conclusion, t.include_study_questions, t.include_references,
+          t.include_reaction, t.include_requirements, t.include_procedure,
+          t.include_data_tables, t.include_graph, t.include_result
+        ] | select | list | length %}
+        <tr>
+          <td class="ps-3 fw-semibold">{{ t.name }}</td>
+          <td>
+            {% if t.program %}
+            <span class="prog-badge">{{ t.program.name }}</span>
+            {% else %}
+            <span class="no-prog">No program (global)</span>
+            {% endif %}
+          </td>
+          <td class="d-none d-md-table-cell">
+            <span class="badge" style="background:var(--teal-dim);color:var(--teal);">
+              {{ on_count }}/12 sections
+            </span>
+          </td>
+          <td class="d-none d-lg-table-cell text-muted small">
+            {{ t.description | truncate(60) if t.description else '—' }}
+          </td>
+          <td class="pe-3 text-end">
+            <div class="d-flex gap-1 justify-content-end">
+              <a href="{{ url_for('admin.edit_template', id=t.id) }}"
+                 class="btn btn-sm btn-outline-primary" title="Edit">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <form method="POST"
+                    action="{{ url_for('admin.delete_template', id=t.id) }}"
+                    style="display:inline"
+                    onsubmit="return confirm('Delete template {{ t.name|e }}?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="text-center py-5"
+     style="border:2px dashed var(--border);border-radius:var(--radius);background:var(--surface);">
+  <i class="bi bi-layout-text-window-reverse fs-1 text-muted opacity-25"></i>
+  <p class="mt-3 mb-3 text-muted">No templates yet. Create the first one.</p>
+  <button class="btn btn-primary btn-sm"
+          data-bs-toggle="offcanvas" data-bs-target="#newTemplateCanvas">
+    <i class="bi bi-plus-lg me-1"></i>Create Template
+  </button>
+</div>
+{% endif %}
+
+
+{# ── Offcanvas: Create / Edit ── #}
+{% set is_editing = editing is defined and editing %}
+<div class="offcanvas offcanvas-end" style="max-width:540px" tabindex="-1"
+     id="{% if is_editing %}editTemplateCanvas{% else %}newTemplateCanvas{% endif %}"
+     aria-labelledby="templateCanvasLabel">
+  <div class="offcanvas-header">
+    <h6 class="offcanvas-title fw-bold d-flex align-items-center gap-2" id="templateCanvasLabel">
+      <i class="bi bi-{% if is_editing %}pencil{% else %}plus-lg{% endif %}"></i>
+      {% if is_editing %}Edit Template: {{ editing.name }}{% else %}New Journal Template{% endif %}
+    </h6>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body">
+
+    <form method="POST"
+          action="{{ url_for('admin.edit_template', id=editing.id) if is_editing else url_for('admin.templates') }}"
+          novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      {# Name #}
+      <div class="mb-3">
+        <label class="form-label">Template Name <span class="text-danger">*</span></label>
+        <input type="text" class="form-control" name="name" required
+               placeholder="e.g. B.Pharm Standard"
+               value="{{ form_data.get('name') if form_data is defined and form_data else (editing.name if is_editing else '') }}">
+      </div>
+
+      {# Program #}
+      <div class="mb-3">
+        <label class="form-label">Program
+          <span class="text-muted fw-normal" style="font-size:.72rem">(optional — leave blank for a global default)</span>
+        </label>
+        <select class="form-select" name="program_id">
+          <option value="">— No specific program —</option>
+          {% for p in programs %}
+          {% set fd_prog = form_data.get('program_id') | int if form_data is defined and form_data else 0 %}
+          <option value="{{ p.id }}"
+            {% if form_data is defined and form_data %}{% if fd_prog == p.id %}selected{% endif %}
+            {% elif is_editing and editing.program_id == p.id %}selected{% endif %}>
+            {{ p.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      {# Description #}
+      <div class="mb-3">
+        <label class="form-label">Description</label>
+        <textarea class="form-control" name="description" rows="2"
+                  placeholder="Brief notes about this template…">{{ form_data.get('description') if form_data is defined and form_data else (editing.description if is_editing else '') }}</textarea>
+      </div>
+
+      {# Section Toggles #}
+      <div class="section-label"><i class="bi bi-toggles me-1"></i>Default Sections</div>
+      <p class="text-muted small mb-2">
+        Checked sections will be enabled by default when teachers create a new experiment.
+      </p>
+      <div class="toggle-grid mb-3">
+        {% set toggles = [
+          ('include_theory',          'Theory'),
+          ('include_requirements',    'Requirements'),
+          ('include_procedure',       'Procedure'),
+          ('include_observation',     'Observation'),
+          ('include_data_tables',     'Data Tables'),
+          ('include_graph',           'Graph'),
+          ('include_calculation',     'Calculation'),
+          ('include_reaction',        'Reaction'),
+          ('include_result',          'Result'),
+          ('include_conclusion',      'Conclusion'),
+          ('include_study_questions', 'Study Questions'),
+          ('include_references',      'References'),
+        ] %}
+        {% for field, label in toggles %}
+        <label class="tog-check">
+          <input type="checkbox" name="{{ field }}"
+                 {% if form_data is defined and form_data %}
+                   {% if form_data.get(field) %}checked{% endif %}
+                 {% elif is_editing %}
+                   {% if editing[field] %}checked{% endif %}
+                 {% else %}
+                   {% if field not in ('include_references', 'include_reaction') %}checked{% endif %}
+                 {% endif %}>
+          {{ label }}
+        </label>
+        {% endfor %}
+      </div>
+
+      {# Line Counts #}
+      <div class="section-label"><i class="bi bi-list-ol me-1"></i>Default Line Counts</div>
+      <div class="row g-2 mb-4">
+        <div class="col-6">
+          <label class="form-label">Result Lines</label>
+          <input type="number" class="form-control" name="result_lines"
+                 min="0" max="20"
+                 value="{{ form_data.get('result_lines') if form_data is defined and form_data else (editing.result_lines if is_editing else 4) }}">
+        </div>
+        <div class="col-6">
+          <label class="form-label">Conclusion Lines</label>
+          <input type="number" class="form-control" name="conclusion_lines"
+                 min="0" max="20"
+                 value="{{ form_data.get('conclusion_lines') if form_data is defined and form_data else (editing.conclusion_lines if is_editing else 3) }}">
+        </div>
+        <div class="col-6">
+          <label class="form-label">Reference Lines</label>
+          <input type="number" class="form-control" name="reference_lines"
+                 min="0" max="20"
+                 value="{{ form_data.get('reference_lines') if form_data is defined and form_data else (editing.reference_lines if is_editing else 4) }}">
+        </div>
+        <div class="col-6">
+          <label class="form-label">Calc. Extra Pages</label>
+          <input type="number" class="form-control" name="calc_extra_pages"
+                 min="0" max="10"
+                 value="{{ form_data.get('calc_extra_pages') if form_data is defined and form_data else (editing.calc_extra_pages if is_editing else 0) }}">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100">
+        <i class="bi bi-{% if is_editing %}check-lg{% else %}plus-lg{% endif %} me-1"></i>
+        {{ 'Save Changes' if is_editing else 'Create Template' }}
+      </button>
+    </form>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if is_editing or (form_data is defined and form_data) %}
+<script>
+  // Auto-open the offcanvas when arriving on the edit page or after a validation error
+  document.addEventListener('DOMContentLoaded', function () {
+    var el = document.getElementById('editTemplateCanvas');
+    if (el) {
+      var oc = new bootstrap.Offcanvas(el);
+      oc.show();
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}
